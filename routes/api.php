@@ -1,0 +1,256 @@
+<?php
+
+use App\Http\Controllers\Api\V1\Admin as Admin;
+use App\Http\Controllers\Api\V1\Customer as Customer;
+use App\Http\Controllers\Api\V1\Officer as Officer;
+use App\Http\Controllers\Api\V1\VerifyController as PublicVerify;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+
+    // ---------------------------------------------------------------
+    // Public
+    // ---------------------------------------------------------------
+    Route::get('verify/{serial}', [PublicVerify::class, 'show']);
+
+    // ---------------------------------------------------------------
+    // Customer
+    // ---------------------------------------------------------------
+    Route::prefix('customer')->group(function () {
+        Route::post('auth/register', [Customer\AuthController::class, 'register']);
+        Route::post('auth/login', [Customer\AuthController::class, 'login']);
+
+        Route::middleware('customer')->group(function () {
+            Route::post('auth/logout', [Customer\AuthController::class, 'logout']);
+            Route::get('me', [Customer\AuthController::class, 'me']);
+            Route::patch('me', [Customer\AuthController::class, 'update']);
+
+            // Catalog
+            Route::get('insurance-companies', [Customer\CatalogController::class, 'companies']);
+            Route::get('insurance-companies/{company}', [Customer\CatalogController::class, 'company']);
+            Route::get('insurance-companies/{company}/products', [Customer\CatalogController::class, 'products']);
+            Route::get('products/{product}/plans', [Customer\CatalogController::class, 'plans']);
+            Route::get('products/{product}/requirements', [Customer\CatalogController::class, 'requirements']);
+
+            // Legacy plans list (backward compatible with current app)
+            Route::get('plans', [Customer\PolicyController::class, 'plans']);
+
+            // Vehicles
+            Route::get('vehicles', [Customer\VehicleController::class, 'index']);
+            Route::post('vehicles', [Customer\VehicleController::class, 'store']);
+            Route::get('vehicles/{vehicle}', [Customer\VehicleController::class, 'show']);
+
+            // Quotes
+            Route::post('quotes', [Customer\QuoteController::class, 'store']);
+            Route::get('quotes/{quote}', [Customer\QuoteController::class, 'show']);
+
+            // Insurance requests
+            Route::get('insurance-requests', [Customer\InsuranceRequestController::class, 'index']);
+            Route::post('insurance-requests', [Customer\InsuranceRequestController::class, 'store']);
+            Route::get('insurance-requests/{insuranceRequest}', [Customer\InsuranceRequestController::class, 'show']);
+            Route::post('insurance-requests/{insuranceRequest}/documents', [Customer\InsuranceRequestController::class, 'uploadDocument']);
+            Route::post('insurance-requests/{insuranceRequest}/submit', [Customer\InsuranceRequestController::class, 'submit']);
+            Route::post('insurance-requests/{insuranceRequest}/cancel', [Customer\InsuranceRequestController::class, 'cancel']);
+
+            // Payment
+            Route::post('invoices/{invoice}/pay', [Customer\PaymentController::class, 'pay']);
+            Route::get('payments/{payment}', [Customer\PaymentController::class, 'show']);
+
+            // Policies
+            Route::get('policies', [Customer\PolicyController::class, 'index']);
+            Route::get('policies/vehicle/{vehicle}', [Customer\PolicyController::class, 'forVehicle']);
+            Route::get('policies/{policy}/document', [Customer\PolicyController::class, 'document']);
+            Route::get('policies/{policy}', [Customer\PolicyController::class, 'show']);
+            Route::post('policies', [Customer\PolicyController::class, 'store']);
+
+            // Invoices
+            Route::get('invoices', [Customer\InvoiceController::class, 'index']);
+
+            // Notifications & activity
+            Route::get('notifications', [Customer\NotificationController::class, 'index']);
+            Route::get('notifications/unread-count', [Customer\NotificationController::class, 'unreadCount']);
+            Route::patch('notifications/{notification}/read', [Customer\NotificationController::class, 'markRead']);
+            Route::patch('notifications/read-all', [Customer\NotificationController::class, 'markAllRead']);
+            Route::get('activity', [Customer\ActivityController::class, 'index']);
+        });
+    });
+
+    // ---------------------------------------------------------------
+    // Officer
+    // ---------------------------------------------------------------
+    Route::prefix('officer')->group(function () {
+        Route::post('auth/login', [Officer\AuthController::class, 'login']);
+
+        Route::middleware('officer')->group(function () {
+            Route::post('auth/logout', [Officer\AuthController::class, 'logout']);
+            Route::get('me', [Officer\AuthController::class, 'me']);
+            Route::post('verify', [Officer\VerifyController::class, 'verify']);
+            Route::get('history', [Officer\HistoryController::class, 'index']);
+            Route::get('stats', [Officer\StatsController::class, 'index']);
+        });
+    });
+
+    // ---------------------------------------------------------------
+    // Admin
+    // ---------------------------------------------------------------
+    Route::prefix('admin')->group(function () {
+        Route::post('auth/login', [Admin\AuthController::class, 'login']);
+
+        Route::middleware('admin')->group(function () {
+
+            // Profile
+            Route::post('auth/logout', [Admin\AuthController::class, 'logout']);
+            Route::get('me', [Admin\AuthController::class, 'me']);
+
+            // Dashboard
+            Route::get('dashboard/overview', [Admin\DashboardController::class, 'overview']);
+            Route::get('dashboard/charts', [Admin\DashboardController::class, 'charts']);
+
+            // Roles (for staff assignment UI)
+            Route::get('roles', [Admin\RoleController::class, 'index']);
+
+            // Companies
+            Route::get('companies', [Admin\CompanyController::class, 'index'])
+                ->middleware('admin.permission:companies.view');
+            Route::post('companies', [Admin\CompanyController::class, 'store'])
+                ->middleware('admin.permission:companies.manage');
+            Route::get('companies/{company}', [Admin\CompanyController::class, 'show'])
+                ->middleware('admin.permission:companies.view');
+            Route::patch('companies/{company}', [Admin\CompanyController::class, 'update'])
+                ->middleware('admin.permission:companies.manage');
+            Route::delete('companies/{company}', [Admin\CompanyController::class, 'destroy'])
+                ->middleware('admin.permission:companies.manage');
+            Route::patch('companies/{company}/status', [Admin\CompanyController::class, 'updateStatus'])
+                ->middleware('admin.permission:companies.manage');
+            Route::post('companies/{company}/logo', [Admin\CompanyController::class, 'uploadLogo'])
+                ->middleware('admin.permission:companies.manage');
+
+            // Branches (company-scoped)
+            Route::middleware('admin.company')->group(function () {
+                Route::get('companies/{company}/branches', [Admin\BranchController::class, 'index'])
+                    ->middleware('admin.permission:companies.view');
+                Route::post('companies/{company}/branches', [Admin\BranchController::class, 'store'])
+                    ->middleware('admin.permission:companies.manage');
+            });
+            Route::patch('branches/{branch}', [Admin\BranchController::class, 'update'])
+                ->middleware('admin.permission:companies.manage');
+            Route::delete('branches/{branch}', [Admin\BranchController::class, 'destroy'])
+                ->middleware('admin.permission:companies.manage');
+
+            // Staff (company-scoped)
+            Route::middleware('admin.company')->group(function () {
+                Route::get('companies/{company}/staff', [Admin\StaffController::class, 'index'])
+                    ->middleware('admin.permission:companies.view');
+                Route::post('companies/{company}/staff', [Admin\StaffController::class, 'store'])
+                    ->middleware('admin.permission:companies.manage');
+            });
+            Route::patch('staff/{staff}', [Admin\StaffController::class, 'update'])
+                ->middleware('admin.permission:companies.manage');
+            Route::patch('staff/{staff}/roles', [Admin\StaffController::class, 'updateRoles'])
+                ->middleware('admin.permission:companies.manage');
+            Route::patch('staff/{staff}/status', [Admin\StaffController::class, 'updateStatus'])
+                ->middleware('admin.permission:companies.manage');
+
+            // Products / Plans / Pricing / Requirements
+            Route::middleware('admin.company')->group(function () {
+                Route::get('companies/{company}/products', [Admin\ProductController::class, 'index'])
+                    ->middleware('admin.permission:plans.manage|plans.view');
+                Route::post('companies/{company}/products', [Admin\ProductController::class, 'store'])
+                    ->middleware('admin.permission:plans.manage');
+            });
+            Route::get('products/{product}', [Admin\ProductController::class, 'show'])
+                ->middleware('admin.permission:plans.manage|plans.view');
+            Route::patch('products/{product}', [Admin\ProductController::class, 'update'])
+                ->middleware('admin.permission:plans.manage');
+            Route::delete('products/{product}', [Admin\ProductController::class, 'destroy'])
+                ->middleware('admin.permission:plans.manage');
+
+            Route::get('products/{product}/plans', [Admin\PlanController::class, 'index'])
+                ->middleware('admin.permission:plans.manage|plans.view');
+            Route::post('products/{product}/plans', [Admin\PlanController::class, 'store'])
+                ->middleware('admin.permission:plans.manage');
+            Route::patch('plans/{plan}', [Admin\PlanController::class, 'update'])
+                ->middleware('admin.permission:plans.manage');
+            Route::delete('plans/{plan}', [Admin\PlanController::class, 'destroy'])
+                ->middleware('admin.permission:plans.manage');
+
+            Route::get('plans/{plan}/pricing-rules', [Admin\PricingRuleController::class, 'index'])
+                ->middleware('admin.permission:plans.manage|plans.view');
+            Route::post('plans/{plan}/pricing-rules', [Admin\PricingRuleController::class, 'store'])
+                ->middleware('admin.permission:plans.manage');
+            Route::patch('pricing-rules/{rule}', [Admin\PricingRuleController::class, 'update'])
+                ->middleware('admin.permission:plans.manage');
+            Route::delete('pricing-rules/{rule}', [Admin\PricingRuleController::class, 'destroy'])
+                ->middleware('admin.permission:plans.manage');
+
+            Route::get('products/{product}/requirements', [Admin\RequirementController::class, 'index'])
+                ->middleware('admin.permission:plans.manage|plans.view');
+            Route::post('products/{product}/requirements', [Admin\RequirementController::class, 'store'])
+                ->middleware('admin.permission:plans.manage');
+            Route::patch('requirements/{requirement}', [Admin\RequirementController::class, 'update'])
+                ->middleware('admin.permission:plans.manage');
+            Route::delete('requirements/{requirement}', [Admin\RequirementController::class, 'destroy'])
+                ->middleware('admin.permission:plans.manage');
+
+            // Insurance requests
+            Route::get('insurance-requests', [Admin\InsuranceRequestController::class, 'index'])
+                ->middleware('admin.permission:claims.manage|policies.issue|reports.view');
+            Route::get('insurance-requests/{insuranceRequest}', [Admin\InsuranceRequestController::class, 'show'])
+                ->middleware('admin.permission:claims.manage|policies.issue|reports.view');
+            Route::post('insurance-requests/{insuranceRequest}/approve', [Admin\InsuranceRequestController::class, 'approve'])
+                ->middleware('admin.permission:claims.manage');
+            Route::post('insurance-requests/{insuranceRequest}/reject', [Admin\InsuranceRequestController::class, 'reject'])
+                ->middleware('admin.permission:claims.manage');
+            Route::post('insurance-requests/{insuranceRequest}/issue', [Admin\InsuranceRequestController::class, 'issue'])
+                ->middleware('admin.permission:policies.issue');
+
+            // Policies
+            Route::get('policies', [Admin\PolicyController::class, 'index'])
+                ->middleware('admin.permission:policies.issue|reports.view|payments.view');
+            Route::get('policies/{policy}', [Admin\PolicyController::class, 'show'])
+                ->middleware('admin.permission:policies.issue|reports.view');
+            Route::post('policies/{policy}/revoke', [Admin\PolicyController::class, 'revoke'])
+                ->middleware('admin.permission:policies.revoke');
+            Route::post('policies/{policy}/cancel', [Admin\PolicyController::class, 'cancel'])
+                ->middleware('admin.permission:policies.revoke');
+
+            // Billing
+            Route::get('invoices', [Admin\BillingController::class, 'invoices'])
+                ->middleware('admin.permission:payments.view');
+            Route::get('payments', [Admin\BillingController::class, 'payments'])
+                ->middleware('admin.permission:payments.view');
+            Route::get('payment-webhooks', [Admin\BillingController::class, 'webhooks'])
+                ->middleware('admin.permission:payments.view');
+
+            // Customers
+            Route::get('customers', [Admin\CustomerController::class, 'index'])
+                ->middleware('admin.permission:companies.view|reports.view');
+            Route::get('customers/{user}', [Admin\CustomerController::class, 'show'])
+                ->middleware('admin.permission:companies.view|reports.view');
+            Route::patch('customers/{user}/status', [Admin\CustomerController::class, 'updateStatus'])
+                ->middleware('admin.permission:officers.manage');
+
+            // Officers
+            Route::get('officers', [Admin\OfficerController::class, 'index'])
+                ->middleware('admin.permission:officers.manage|reports.view');
+            Route::post('officers', [Admin\OfficerController::class, 'store'])
+                ->middleware('admin.permission:officers.manage');
+            Route::patch('officers/{officer}', [Admin\OfficerController::class, 'update'])
+                ->middleware('admin.permission:officers.manage');
+            Route::patch('officers/{officer}/status', [Admin\OfficerController::class, 'updateStatus'])
+                ->middleware('admin.permission:officers.manage');
+
+            // Audit / Reports
+            Route::get('audit-logs', [Admin\AuditLogController::class, 'index'])
+                ->middleware('admin.permission:reports.view');
+            Route::get('reports/policies', [Admin\ReportController::class, 'policies'])
+                ->middleware('admin.permission:reports.view');
+            Route::get('reports/payments', [Admin\ReportController::class, 'payments'])
+                ->middleware('admin.permission:reports.view');
+            Route::get('reports/companies', [Admin\ReportController::class, 'companies'])
+                ->middleware('admin.permission:reports.view');
+            Route::get('reports/verifications', [Admin\ReportController::class, 'verifications'])
+                ->middleware('admin.permission:reports.view');
+        });
+    });
+});
