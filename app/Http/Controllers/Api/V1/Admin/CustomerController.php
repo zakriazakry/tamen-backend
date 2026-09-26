@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Http\Resources\Api\V1\VehicleResource;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Support\ApiResponse;
@@ -36,6 +37,7 @@ class CustomerController extends Controller
 
         return ApiResponse::success([
             'user' => new UserResource($user),
+            'vehicles' => VehicleResource::collection($user->vehicles),
             'vehicles_count' => $user->vehicles->count(),
             'policies_count' => $user->policies->count(),
             'invoices_total' => (float) $user->invoices->where('status', 'paid')->sum('amount'),

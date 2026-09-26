@@ -49,6 +49,19 @@ class InsuranceRequestController extends Controller
             return ApiResponse::validation(['vehicle_id' => ['المركبة غير موجودة أو لا تملكها']]);
         }
 
+        // One active insurance request per vehicle at a time.
+        $activeRequestExists = InsuranceRequest::query()
+            ->where('vehicle_id', $vehicle->id)
+            ->whereIn('status', ['draft', 'pending_documents', 'pending_review', 'approved', 'pending_payment', 'paid'])
+            ->exists();
+
+        if ($activeRequestExists) {
+            return ApiResponse::validation(
+                ['vehicle_id' => ['هذه المركبة لديها طلب تأمين قيد المعالجة بالفعل']],
+                'المركبة لديها طلب تأمين قيد المعالجة'
+            );
+        }
+
         $plan = InsurancePlan::query()
             ->with('product.company')
             ->where('id', $request->insurance_plan_id)

@@ -63,6 +63,13 @@ Route::prefix('v1')->group(function () {
             Route::get('policies/{policy}', [Customer\PolicyController::class, 'show']);
             Route::post('policies', [Customer\PolicyController::class, 'store']);
 
+            // Claims
+            Route::get('claims', [Customer\ClaimController::class, 'index']);
+            Route::post('claims', [Customer\ClaimController::class, 'store']);
+            Route::get('claims/{claim}', [Customer\ClaimController::class, 'show']);
+            Route::post('claims/{claim}/documents', [Customer\ClaimController::class, 'uploadDocument']);
+            Route::post('claims/{claim}/cancel', [Customer\ClaimController::class, 'cancel']);
+
             // Invoices
             Route::get('invoices', [Customer\InvoiceController::class, 'index']);
 
@@ -230,6 +237,12 @@ Route::prefix('v1')->group(function () {
             Route::patch('customers/{user}/status', [Admin\CustomerController::class, 'updateStatus'])
                 ->middleware('admin.permission:officers.manage');
 
+            // Vehicles (cars)
+            Route::get('vehicles', [Admin\VehicleController::class, 'index'])
+                ->middleware('admin.permission:companies.view|reports.view');
+            Route::get('vehicles/{vehicle}', [Admin\VehicleController::class, 'show'])
+                ->middleware('admin.permission:companies.view|reports.view');
+
             // Officers
             Route::get('officers', [Admin\OfficerController::class, 'index'])
                 ->middleware('admin.permission:officers.manage|reports.view');
@@ -239,6 +252,28 @@ Route::prefix('v1')->group(function () {
                 ->middleware('admin.permission:officers.manage');
             Route::patch('officers/{officer}/status', [Admin\OfficerController::class, 'updateStatus'])
                 ->middleware('admin.permission:officers.manage');
+
+            // Claims
+            Route::get('claims', [Admin\ClaimController::class, 'index'])
+                ->middleware('admin.permission:claims.manage|claims.view|reports.view');
+            Route::get('claims/{claim}', [Admin\ClaimController::class, 'show'])
+                ->middleware('admin.permission:claims.manage|claims.view|reports.view');
+            Route::post('claims/{claim}/review', [Admin\ClaimController::class, 'review'])
+                ->middleware('admin.permission:claims.manage');
+            Route::post('claims/{claim}/approve', [Admin\ClaimController::class, 'approve'])
+                ->middleware('admin.permission:claims.manage');
+            Route::post('claims/{claim}/reject', [Admin\ClaimController::class, 'reject'])
+                ->middleware('admin.permission:claims.manage');
+            Route::post('claims/{claim}/pay', [Admin\ClaimController::class, 'pay'])
+                ->middleware('admin.permission:claims.manage');
+            Route::post('claims/{claim}/close', [Admin\ClaimController::class, 'close'])
+                ->middleware('admin.permission:claims.manage');
+
+            // System settings
+            Route::get('settings', [Admin\SettingController::class, 'index'])
+                ->middleware('admin.permission:settings.manage|reports.view');
+            Route::patch('settings', [Admin\SettingController::class, 'update'])
+                ->middleware('admin.permission:settings.manage');
 
             // Audit / Reports
             Route::get('audit-logs', [Admin\AuditLogController::class, 'index'])

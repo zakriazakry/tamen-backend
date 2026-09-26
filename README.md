@@ -1,59 +1,85 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tamen API — Laravel 12 Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Backend for **Tamen** (تمام), a multi-company vehicle insurance platform with a
+Flutter customer app, an officer verification app, and an Angular admin panel.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 / Laravel 12, Laravel Sanctum (token auth)
+- MySQL (production) / SQLite (local tests)
+- Standard API envelope: `{ success, message, data, meta }` — see `app/Support/ApiResponse.php`
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Quick start (local)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=RolesAndPermissionsSeeder
+php artisan serve
+```
 
-## Learning Laravel
+## Demo data
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+`DemoDataSeeder` fills the database with realistic data for the admin panel:
+4 companies, branches, products/plans/pricing rules/requirements, 26 customers
+with vehicles, 6 officers, insurance requests, policies, invoices and payments
+(last 11 months), claims in every status, verifications for the last 14 days,
+notifications, activity and audit logs.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+php artisan db:seed --class=DemoDataSeeder --force
+```
 
-## Laravel Sponsors
+It is **idempotent** — safe to re-run; it only inserts missing records.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Accounts created/updated by the seeder:
 
-### Premium Partners
+| Account | Role | Password |
+| --- | --- | --- |
+| `admin@tamen.ly` | Super admin | unchanged (set previously) |
+| `company@libya-ins.ly` | Libya Insurance admin | unchanged |
+| `admin@watan.ly`, `admin@aman.ly` | Company admins | `Tamen@2026` |
+| `OFFICER-001` … `OFFICER-006` | Officers | `officer123` |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### Lost the super admin password?
 
-## Contributing
+```bash
+# Generate a random strong password and print it
+php artisan tamen:admin-password admin@tamen.ly
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# Or set a specific one
+php artisan tamen:admin-password admin@tamen.ly --password="NewStrongPass123"
+```
 
-## Code of Conduct
+## API surface (`/api/v1`)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- `customer/*` — registration, catalog, vehicles, quotes, requests, claims, payments, policies, notifications
+- `officer/*` — login, verify serial/QR, history, stats
+- `admin/*` — dashboard, companies, branches, staff, products, plans, pricing rules,
+  requirements, insurance requests, claims, policies, billing, customers, vehicles,
+  officers, reports, audit logs, settings
 
-## Security Vulnerabilities
+New in this version:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- `admin/claims`, `admin/claims/{claim}/{review|approve|reject|pay|close}` — claims workflow
+- `customer/claims` + document upload and cancel
+- `admin/settings` (GET/PATCH) — typed system settings (`monthly_target`, currency, SLA …)
+- `admin/dashboard/overview` and `charts` now return growth rates, top companies,
+  recent requests/claims, monthly series for policies/payments/requests and 14-day verifications
 
-## License
+Filtering convention for all admin lists: `?search=&status=&company_id=&date_from=&date_to=&page=&per_page=&sort=-created_at`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Tests
+
+```bash
+php artisan test
+```
+
+## Deploy notes
+
+1. Upload the code, run `composer install --no-dev --optimize-autoloader`.
+2. `php artisan migrate --force` to apply the `settings` table and claims review columns.
+3. `php artisan db:seed --class=DemoDataSeeder --force` only if you want demo data.
+4. `php artisan optimize` (config/route/view cache).

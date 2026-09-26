@@ -20,8 +20,10 @@ class RolesAndPermissionsSeeder extends Seeder
             ['payments.view', 'عرض المدفوعات'],
             ['payments.refund', 'استرجاع المدفوعات'],
             ['claims.manage', 'إدارة طلبات التأمين والمطالبات'],
+            ['claims.view', 'عرض المطالبات'],
             ['officers.manage', 'إدارة الضباط'],
             ['reports.view', 'عرض التقارير'],
+            ['settings.manage', 'إدارة إعدادات النظام'],
         ];
 
         foreach ($permissions as [$name, $label]) {

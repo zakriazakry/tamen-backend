@@ -15,9 +15,12 @@ class Claim extends Model
         'incident_at',
         'incident_location',
         'description',
+        'review_note',
         'requested_amount',
         'approved_amount',
         'reviewed_by',
+        'reviewed_at',
+        'paid_at',
     ];
 
     protected function casts(): array
@@ -26,6 +29,8 @@ class Claim extends Model
             'incident_at' => 'datetime',
             'requested_amount' => 'float',
             'approved_amount' => 'float',
+            'reviewed_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 
