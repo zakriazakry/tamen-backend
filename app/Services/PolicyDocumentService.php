@@ -95,6 +95,7 @@ class PolicyDocumentService
         $policy->loadMissing(['company', 'product', 'plan', 'vehicle', 'owner', 'invoice', 'insuranceRequest']);
 
         $company = $policy->company;
+        $status  = $policy->computedStatus();
 
         $html = View::make('pdf.policy', [
             'policy'      => $policy,
