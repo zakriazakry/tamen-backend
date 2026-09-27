@@ -6,12 +6,14 @@ use App\Models\AdminUser;
 use App\Models\InsuranceCompany;
 use App\Models\InsurancePlan;
 use App\Models\InsuranceProduct;
+use App\Models\InsuranceRequest;
 use App\Models\Policy;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\PolicyDocumentService;
 use App\Services\PolicyIssuanceService;
+use App\Services\SerialGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -192,5 +194,39 @@ class PolicyDocumentTest extends TestCase
 
         $this->assertStringStartsWith('%PDF', $binary);
         $this->assertGreaterThan(1000, strlen($binary));
+    }
+
+    public function test_customer_requests_list_exposes_the_issued_policy_and_its_pdf(): void
+    {
+        $request = InsuranceRequest::query()->create([
+            'request_number' => SerialGenerator::requestNumber(),
+            'user_id' => $this->customer->id,
+            'vehicle_id' => $this->vehicle->id,
+            'insurance_company_id' => $this->product->insurance_company_id,
+            'insurance_product_id' => $this->product->id,
+            'insurance_plan_id' => $this->plan->id,
+            'status' => 'approved',
+            'submitted_at' => now(),
+        ]);
+
+        $admin = AdminUser::query()->create([
+            'name' => 'مدير', 'email' => 'issuer@test.ly', 'password' => 'secret123', 'is_active' => true,
+        ]);
+        Role::query()->create(['name' => 'super_admin', 'label_ar' => 'مدير النظام', 'scope' => Role::SCOPE_SYSTEM]);
+
+        $policy = app(PolicyIssuanceService::class)->issueFromRequest($request, $admin);
+
+        Sanctum::actingAs($this->customer, ['*'], 'customer');
+
+        $response = $this->getJson('/api/v1/customer/insurance-requests')->assertOk();
+
+        $response->assertJsonPath('data.0.status', 'issued')
+            ->assertJsonPath('data.0.policy.id', $policy->id)
+            ->assertJsonPath('data.0.policy.serial_number', $policy->serial_number);
+
+        $this->assertStringContainsString(
+            '/storage/'.$policy->pdf_path,
+            (string) $response->json('data.0.policy.pdf_url'),
+        );
     }
 }

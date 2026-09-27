@@ -66,6 +66,12 @@ class InsuranceRequest extends Model
         return $this->hasMany(InsuranceRequestDocument::class);
     }
 
+    /** The policy issued from this request, once it has been issued. */
+    public function policy()
+    {
+        return $this->hasOne(Policy::class, 'insurance_request_id');
+    }
+
     public function reviewer()
     {
         return $this->belongsTo(AdminUser::class, 'reviewed_by');

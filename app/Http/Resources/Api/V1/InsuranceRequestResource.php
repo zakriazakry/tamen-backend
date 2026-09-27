@@ -54,6 +54,16 @@ class InsuranceRequestResource extends JsonResource
                 'total_amount' => (float) $this->quote->total_amount,
                 'currency' => $this->quote->currency,
             ]),
+            // Present once the request has been issued, so clients can open the PDF.
+            'policy' => $this->whenLoaded('policy', fn () => $this->policy === null ? null : [
+                'id' => $this->policy->id,
+                'policy_number' => $this->policy->policy_number,
+                'serial_number' => $this->policy->serial_number,
+                'status' => $this->policy->computedStatus(),
+                'starts_at' => $this->policy->starts_at?->toIso8601String(),
+                'expires_at' => $this->policy->expires_at?->toIso8601String(),
+                'pdf_url' => $this->policy->pdf_url,
+            ]),
         ];
     }
 }

@@ -22,7 +22,7 @@ class InsuranceRequestController extends Controller
         $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = InsuranceRequest::query()
-            ->with(['company', 'product', 'plan', 'vehicle', 'documents', 'user']);
+            ->with(['company', 'product', 'plan', 'vehicle', 'documents', 'user', 'policy']);
 
         if ($companyIds !== null) {
             $query->whereIn('insurance_company_id', $companyIds);
@@ -46,7 +46,7 @@ class InsuranceRequestController extends Controller
             return ApiResponse::forbidden('لا تملك وصولاً لهذه الشركة');
         }
 
-        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user', 'quote']);
+        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user', 'quote', 'policy']);
 
         return ApiResponse::success(new AdminInsuranceRequestResource($insuranceRequest));
     }
@@ -65,7 +65,7 @@ class InsuranceRequestController extends Controller
         ]);
 
         app(\App\Services\NotificationService::class)->audit('request.approved', $insuranceRequest, null, $insuranceRequest->toArray(), $insuranceRequest->insurance_company_id);
-        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user']);
+        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user', 'policy']);
 
         return ApiResponse::success(new AdminInsuranceRequestResource($insuranceRequest), 'تمت الموافقة على الطلب');
     }
@@ -84,7 +84,7 @@ class InsuranceRequestController extends Controller
         ]);
 
         app(\App\Services\NotificationService::class)->audit('request.rejected', $insuranceRequest, null, $insuranceRequest->toArray(), $insuranceRequest->insurance_company_id);
-        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user']);
+        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user', 'policy']);
 
         return ApiResponse::success(new AdminInsuranceRequestResource($insuranceRequest), 'تم رفض الطلب');
     }
@@ -104,7 +104,7 @@ class InsuranceRequestController extends Controller
         app(\App\Services\NotificationService::class)->audit('request.issued', $insuranceRequest, null, $insuranceRequest->toArray(), $insuranceRequest->insurance_company_id);
 
         return ApiResponse::success([
-            'request' => new AdminInsuranceRequestResource($insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user'])),
+            'request' => new AdminInsuranceRequestResource($insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'user', 'policy'])),
             'policy' => new \App\Http\Resources\Api\V1\AdminPolicyResource($policy->load(['company', 'product', 'plan', 'vehicle', 'owner'])),
         ], 'تم إصدار الوثيقة بنجاح');
     }

@@ -21,7 +21,7 @@ class InsuranceRequestController extends Controller
     public function index(Request $request)
     {
         $requests = InsuranceRequest::query()
-            ->with(['company', 'product', 'plan', 'vehicle', 'documents'])
+            ->with(['company', 'product', 'plan', 'vehicle', 'documents', 'policy'])
             ->where('user_id', $request->user('customer')->id)
             ->orderByDesc('created_at')
             ->paginate((int) $request->get('per_page', 20));
@@ -108,7 +108,7 @@ class InsuranceRequestController extends Controller
             return ApiResponse::notFound('الطلب غير موجود');
         }
 
-        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'quote']);
+        $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents', 'quote', 'policy']);
 
         return ApiResponse::success(new InsuranceRequestResource($insuranceRequest));
     }
