@@ -96,41 +96,17 @@ class PolicyDocumentService
 
         $company = $policy->company;
 
-        $vehicle = $policy->vehicle;
-        $status  = $policy->computedStatus();
-
-        $statusMap = [
-            'active'    => ['text' => 'سارية',    'color' => '#027a48'],
-            'expired'   => ['text' => 'منتهية',   'color' => '#b54708'],
-            'cancelled' => ['text' => 'ملغاة',    'color' => '#b42318'],
-            'pending'   => ['text' => 'معلقة',    'color' => '#344054'],
-        ];
-
         $html = View::make('pdf.policy', [
-            'policy'        => $policy,
-            'company'       => $company,
-            'vehicle'       => $vehicle,
-            'owner'         => $policy->owner,
-            'plan'          => $policy->plan,
-            'product'       => $policy->product,
-            'snapshot'      => $policy->policy_data_snapshot ?? [],
-            'logo'          => $this->resolveLogo($company),
-            'qrUrl'         => $this->verificationUrl($policy),
-            'status'        => $status,
-            'generatedAt'   => now(),
-            'vehicleName'   => trim(($vehicle->make ?? '') . ' ' . ($vehicle->model ?? '')) ?: '—',
-            'companyName'   => $company?->name ?? config('app.name'),
-            'requestNumber' => $policy->insuranceRequest?->request_number ?? $policy->policy_number,
-            'statusText'    => $statusMap[$status]['text'] ?? $status,
-            'statusColor'   => $statusMap[$status]['color'] ?? '#344054',
-            'payMap'        => [
-                'paid'    => 'مدفوع',
-                'unpaid'  => 'غير مدفوع',
-                'partial' => 'مدفوع جزئياً',
-                'refunded'=> 'مسترجع',
-            ],
-            'money' => fn ($amount) => number_format((float) $amount, 2) . ' د.ل',
-            'date'  => fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('Y/m/d') : '—',
+            'policy'      => $policy,
+            'company'     => $company,
+            'vehicle'     => $policy->vehicle,
+            'owner'       => $policy->owner,
+            'plan'        => $policy->plan,
+            'product'     => $policy->product,
+            'snapshot'    => $policy->policy_data_snapshot ?? [],
+            'logo'        => $this->resolveLogo($company),
+            'status'      => $status,
+            'generatedAt' => now(),
         ])->render();
 
         return $html;

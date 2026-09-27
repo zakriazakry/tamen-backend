@@ -331,6 +331,19 @@
 
 <body>
 
+    <htmlpagefooter name="pageFooter">
+        <table style="width:100%;border-collapse:collapse;border-top:1px solid #d0d5dd">
+            <tr>
+                <td class="footer-note" style="padding-top:2mm">
+                    وثيقة صادرة إلكترونياً بواسطة <span class="strong">{{ $companyName }}</span> ويمكن التحقق من صحتها إلكترونياً.
+                </td>
+                <td class="footer-code" style="padding-top:2mm">
+                    <span class="ltr">{{ $policy->serial_number }}</span>
+                </td>
+            </tr>
+        </table>
+    </htmlpagefooter>
+
     @php
         $statusMap = [
             'active' => ['سارية', '#12b76a'],
@@ -587,18 +600,5 @@
         </table>
         </div>
 
-        <htmlpagefooter name="pageFooter">
-            <table style="width:100%;border-collapse:collapse;border-top:1px solid #d0d5dd">
-                <tr>
-                    <td class="footer-note" style="padding-top:2mm">
-                        وثيقة صادرة إلكترونياً بواسطة <span class="strong">{{ $companyName }}</span> ويمكن التحقق من صحتها إلكترونياً.
-                    </td>
-                    <td class="footer-code" style="padding-top:2mm">
-                        <span class="ltr">{{ $policy->serial_number }}</span>
-                    </td>
-                </tr>
-            </table>
-        </htmlpagefooter>
-        </body>
-
-        </html>
+</body>
+</html>
