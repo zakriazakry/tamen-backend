@@ -20,7 +20,7 @@ class VehicleController extends Controller
             ->with(['owner', 'activePolicy'])
             ->withCount('policies');
 
-        if (! $admin->isSuperAdmin()) {
+        if (! $admin->isSystemAdmin()) {
             $companyIds = $admin->accessibleCompanyIds();
             $query->whereHas('policies', fn ($q) => $q->whereIn('insurance_company_id', $companyIds));
         }
@@ -61,7 +61,7 @@ class VehicleController extends Controller
     {
         $admin = $request->user('admin');
 
-        if (! $admin->isSuperAdmin()) {
+        if (! $admin->isSystemAdmin()) {
             $companyIds = $admin->accessibleCompanyIds();
             $hasAccess = $vehicle->policies()->whereIn('insurance_company_id', $companyIds)->exists();
 

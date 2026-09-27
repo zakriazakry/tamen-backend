@@ -24,7 +24,7 @@ class CompanyController extends Controller
         $query = InsuranceCompany::query()
             ->withCount(['branches', 'products', 'policies']);
 
-        if (! $admin->isSuperAdmin()) {
+        if (! $admin->isSystemAdmin()) {
             $query->whereIn('id', $admin->accessibleCompanyIds());
         }
 
@@ -58,7 +58,7 @@ class CompanyController extends Controller
     public function show(Request $request, InsuranceCompany $company)
     {
         $admin = $request->user('admin');
-        if (! $admin->isSuperAdmin() && ! $admin->canAccessCompany($company->id)) {
+        if (! $admin->isSystemAdmin() && ! $admin->canAccessCompany($company->id)) {
             return ApiResponse::forbidden('لا تملك وصولاً لهذه الشركة');
         }
 

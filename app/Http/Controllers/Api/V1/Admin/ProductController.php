@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    use FiltersRequests;
+    use FiltersRequests, GuardsCompanyAccess;
 
     public function __construct(private NotificationService $notify) {}
 
@@ -50,6 +50,12 @@ class ProductController extends Controller
 
     public function show(Request $request, InsuranceProduct $product)
     {
+        $denied = $this->ensureCompanyAccess($request, $product->insurance_company_id);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $product->loadCount('plans');
 
         return ApiResponse::success(new ProductResource($product));
@@ -57,6 +63,12 @@ class ProductController extends Controller
 
     public function update(ProductStoreRequest $request, InsuranceProduct $product)
     {
+        $denied = $this->ensureCompanyAccess($request, $product->insurance_company_id);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $before = $product->toArray();
         $product->update($request->validated());
 
@@ -65,9 +77,16 @@ class ProductController extends Controller
         return ApiResponse::success(new ProductResource($product), 'تم تحديث المنتج');
     }
 
-    public function destroy(InsuranceProduct $product)
+    public function destroy(Request $request, InsuranceProduct $product)
     {
         $companyId = $product->insurance_company_id;
+
+        $denied = $this->ensureCompanyAccess($request, $companyId);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $this->notify->audit('product.deleted', $product, $product->toArray(), null, $companyId);
 
         $product->delete();

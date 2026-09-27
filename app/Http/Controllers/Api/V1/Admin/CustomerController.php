@@ -18,7 +18,16 @@ class CustomerController extends Controller
 
     public function index(Request $request)
     {
+        $admin = $request->user('admin');
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
+
         $query = User::query()->withCount(['vehicles', 'policies']);
+
+        // Company staff only ever see customers holding a policy with one of
+        // their own companies.
+        if ($companyIds !== null) {
+            $query->whereHas('policies', fn ($q) => $q->whereIn('insurance_company_id', $companyIds));
+        }
 
         $this->applyFilters($query, $request, ['name', 'phone', 'email', 'national_id']);
 
@@ -33,6 +42,17 @@ class CustomerController extends Controller
 
     public function show(Request $request, User $user)
     {
+        $admin = $request->user('admin');
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
+
+        if ($companyIds !== null) {
+            $hasAccess = $user->policies()->whereIn('insurance_company_id', $companyIds)->exists();
+
+            if (! $hasAccess) {
+                return ApiResponse::forbidden('لا تملك وصولاً لهذا العميل');
+            }
+        }
+
         $user->load(['vehicles', 'policies', 'invoices']);
 
         return ApiResponse::success([

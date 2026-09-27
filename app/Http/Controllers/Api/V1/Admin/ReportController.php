@@ -17,7 +17,7 @@ class ReportController extends Controller
     public function policies(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = Policy::query()
             ->with(['company', 'plan'])
@@ -42,7 +42,7 @@ class ReportController extends Controller
     public function payments(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = Invoice::query()
             ->with(['company', 'user'])

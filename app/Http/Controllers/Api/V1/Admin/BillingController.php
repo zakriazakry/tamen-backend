@@ -18,7 +18,7 @@ class BillingController extends Controller
     public function invoices(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = Invoice::query()->with(['company', 'vehicle', 'user']);
 
@@ -39,7 +39,14 @@ class BillingController extends Controller
 
     public function payments(Request $request)
     {
+        $admin = $request->user('admin');
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
+
         $query = Payment::query()->with('invoice.company');
+
+        if ($companyIds !== null) {
+            $query->whereHas('invoice', fn ($q) => $q->whereIn('insurance_company_id', $companyIds));
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 class BranchController extends Controller
 {
-    use FiltersRequests;
+    use FiltersRequests, GuardsCompanyAccess;
 
     public function __construct(private NotificationService $notify) {}
 
@@ -43,6 +43,12 @@ class BranchController extends Controller
 
     public function update(BranchStoreRequest $request, InsuranceCompanyBranch $branch)
     {
+        $denied = $this->ensureCompanyAccess($request, $branch->insurance_company_id);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $before = $branch->toArray();
         $branch->update($request->validated());
 
@@ -51,9 +57,16 @@ class BranchController extends Controller
         return ApiResponse::success(new BranchResource($branch), 'تم تحديث الفرع');
     }
 
-    public function destroy(InsuranceCompanyBranch $branch)
+    public function destroy(Request $request, InsuranceCompanyBranch $branch)
     {
         $companyId = $branch->insurance_company_id;
+
+        $denied = $this->ensureCompanyAccess($request, $companyId);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $this->notify->audit('branch.deleted', $branch, $branch->toArray(), null, $companyId);
 
         $branch->delete();

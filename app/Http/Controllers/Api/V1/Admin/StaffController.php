@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Hash;
 
 class StaffController extends Controller
 {
-    use FiltersRequests;
+    use FiltersRequests, GuardsCompanyAccess;
 
     public function __construct(private NotificationService $notify) {}
 
@@ -23,7 +23,7 @@ class StaffController extends Controller
     {
         $query = AdminUser::query()
             ->with('roles')
-            ->whereHas('roles', fn ($q) => $q->wherePivot('insurance_company_id', $company->id));
+            ->whereHas('roles', fn ($q) => $q->where('admin_user_roles.insurance_company_id', $company->id));
 
         $this->applyFilters($query, $request, ['name', 'email', 'phone']);
 
@@ -61,6 +61,14 @@ class StaffController extends Controller
 
     public function update(Request $request, AdminUser $staff)
     {
+        $admin = $request->user('admin');
+
+        $denied = $this->ensureCompanyAccess($request, $this->companyIdOf($staff));
+
+        if ($denied) {
+            return $denied;
+        }
+
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
@@ -75,7 +83,7 @@ class StaffController extends Controller
         $before = $staff->toArray();
         $staff->update($validated);
 
-        $this->notify->audit('staff.updated', $staff, $before, $staff->toArray(), $request->user('admin')->isSuperAdmin() ? null : null);
+        $this->notify->audit('staff.updated', $staff, $before, $staff->toArray(), $this->companyIdOf($staff));
 
         return ApiResponse::success(new StaffResource($staff->load('roles')), 'تم تحديث الموظف');
     }
@@ -88,29 +96,68 @@ class StaffController extends Controller
             'insurance_company_id' => ['nullable', 'integer', 'exists:insurance_companies,id'],
         ]);
 
-        $companyId = $validated['insurance_company_id'] ?? $request->route('company')?->id ?? null;
+        $companyId = $this->companyIdOf($staff) ?? $validated['insurance_company_id'] ?? $request->route('company')?->id;
+
+        $denied = $this->ensureCompanyAccess($request, $companyId);
+
+        if ($denied) {
+            return $denied;
+        }
+
+        // A system admin may not hand out platform roles, and company staff may
+        // only ever assign roles matching their own scope.
+        $allowedRoleIds = Role::query()
+            ->where('scope', $request->user('admin')->isSystemAdmin() ? Role::SCOPE_SYSTEM : Role::SCOPE_COMPANY)
+            ->whereIn('id', $validated['role_ids'])
+            ->pluck('id');
+
+        if ($allowedRoleIds->count() !== count(array_unique($validated['role_ids']))) {
+            return ApiResponse::forbidden('لا يمكنك منح صلاحيات خارج نطاقك');
+        }
 
         $staff->roles()->detach();
 
-        foreach ($validated['role_ids'] as $roleId) {
+        foreach ($allowedRoleIds as $roleId) {
             $staff->roles()->attach($roleId, ['insurance_company_id' => $companyId]);
         }
 
-        $this->notify->audit('staff.roles_updated', $staff, null, ['role_ids' => $validated['role_ids']], $companyId);
+        $this->notify->audit('staff.roles_updated', $staff, null, ['role_ids' => $allowedRoleIds], $companyId);
 
         return ApiResponse::success(new StaffResource($staff->load('roles')), 'تم تحديث الأدوار');
     }
 
     public function updateStatus(Request $request, AdminUser $staff)
     {
+        $companyId = $this->companyIdOf($staff);
+
+        $denied = $this->ensureCompanyAccess($request, $companyId);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $validated = $request->validate([
             'is_active' => ['required', 'boolean'],
         ]);
 
         $staff->update($validated);
 
-        $this->notify->audit('staff.status_changed', $staff, null, $validated);
+        $this->notify->audit('staff.status_changed', $staff, null, $validated, $companyId);
 
         return ApiResponse::success(new StaffResource($staff->load('roles')), 'تم تحديث الحالة');
+    }
+
+    /**
+     * The company a staff member belongs to, taken from the role pivots.
+     */
+    private function companyIdOf(AdminUser $staff): ?int
+    {
+        $companyId = $staff->roles()->withPivot('insurance_company_id')->get()
+            ->pluck('pivot.insurance_company_id')
+            ->filter()
+            ->unique()
+            ->first();
+
+        return $companyId !== null ? (int) $companyId : null;
     }
 }

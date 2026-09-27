@@ -325,7 +325,7 @@ class DashboardController extends Controller
         /** @var AdminUser $admin */
         $admin = $request->user('admin');
 
-        if ($admin->isSuperAdmin()) {
+        if ($admin->isSystemAdmin()) {
             return null;
         }
 

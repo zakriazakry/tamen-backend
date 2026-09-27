@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'officer' => \App\Http\Middleware\EnsureOfficer::class,
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'admin.permission' => \App\Http\Middleware\AdminPermission::class,
+            'admin.system' => \App\Http\Middleware\AdminSystemPermission::class,
             'admin.company' => \App\Http\Middleware\AdminCompanyAccess::class,
         ]);
     })

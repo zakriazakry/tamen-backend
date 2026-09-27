@@ -19,7 +19,7 @@ class InsuranceRequestController extends Controller
     public function index(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = InsuranceRequest::query()
             ->with(['company', 'product', 'plan', 'vehicle', 'documents', 'user']);
@@ -42,7 +42,7 @@ class InsuranceRequestController extends Controller
     public function show(Request $request, InsuranceRequest $insuranceRequest)
     {
         $admin = $request->user('admin');
-        if (! $admin->isSuperAdmin() && ! $admin->canAccessCompany($insuranceRequest->insurance_company_id)) {
+        if (! $admin->isSystemAdmin() && ! $admin->canAccessCompany($insuranceRequest->insurance_company_id)) {
             return ApiResponse::forbidden('لا تملك وصولاً لهذه الشركة');
         }
 

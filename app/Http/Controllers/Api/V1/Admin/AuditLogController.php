@@ -15,7 +15,7 @@ class AuditLogController extends Controller
     public function index(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = AuditLog::query();
 

@@ -13,15 +13,29 @@ use Illuminate\Http\Request;
 
 class PricingRuleController extends Controller
 {
+    use GuardsCompanyAccess;
+
     public function __construct(private NotificationService $notify) {}
 
     public function index(Request $request, InsurancePlan $plan)
     {
+        $denied = $this->ensureCompanyAccess($request, $plan->product->insurance_company_id);
+
+        if ($denied) {
+            return $denied;
+        }
+
         return ApiResponse::success(PricingRuleResource::collection($plan->pricingRules()->orderBy('priority')->get()));
     }
 
     public function store(PricingRuleStoreRequest $request, InsurancePlan $plan)
     {
+        $denied = $this->ensureCompanyAccess($request, $plan->product->insurance_company_id);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $rule = $plan->pricingRules()->create($request->validated());
 
         $this->notify->audit('pricing_rule.created', $rule, null, $rule->toArray(), $plan->product->insurance_company_id);
@@ -31,6 +45,14 @@ class PricingRuleController extends Controller
 
     public function update(PricingRuleStoreRequest $request, PlanPricingRule $rule)
     {
+        $rule->load('plan.product');
+
+        $denied = $this->ensureCompanyAccess($request, $rule->plan?->product?->insurance_company_id);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $before = $rule->toArray();
         $rule->update($request->validated());
 
@@ -39,9 +61,18 @@ class PricingRuleController extends Controller
         return ApiResponse::success(new PricingRuleResource($rule), 'تم تحديث القاعدة');
     }
 
-    public function destroy(PlanPricingRule $rule)
+    public function destroy(Request $request, PlanPricingRule $rule)
     {
-        $companyId = $rule->plan->product->insurance_company_id;
+        $rule->load('plan.product');
+
+        $companyId = $rule->plan?->product?->insurance_company_id;
+
+        $denied = $this->ensureCompanyAccess($request, $companyId);
+
+        if ($denied) {
+            return $denied;
+        }
+
         $this->notify->audit('pricing_rule.deleted', $rule, $rule->toArray(), null, $companyId);
 
         $rule->delete();

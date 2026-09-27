@@ -18,7 +18,7 @@ class ClaimController extends Controller
     public function index(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = Claim::query()
             ->with(['company', 'user', 'policy.vehicle', 'reviewer'])
@@ -207,7 +207,7 @@ class ClaimController extends Controller
     {
         $admin = $request->user('admin');
 
-        return $admin->isSuperAdmin() || $admin->canAccessCompany($claim->insurance_company_id);
+        return $admin->isSystemAdmin() || $admin->canAccessCompany($claim->insurance_company_id);
     }
 
     private function fresh(Claim $claim): AdminClaimResource

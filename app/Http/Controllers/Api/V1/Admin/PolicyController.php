@@ -19,7 +19,7 @@ class PolicyController extends Controller
     public function index(Request $request)
     {
         $admin = $request->user('admin');
-        $companyIds = $admin->isSuperAdmin() ? null : $admin->accessibleCompanyIds();
+        $companyIds = $admin->isSystemAdmin() ? null : $admin->accessibleCompanyIds();
 
         $query = Policy::query()
             ->with(['company', 'product', 'plan', 'vehicle', 'owner']);
@@ -42,7 +42,7 @@ class PolicyController extends Controller
     public function show(Request $request, Policy $policy)
     {
         $admin = $request->user('admin');
-        if (! $admin->isSuperAdmin() && ! $admin->canAccessCompany($policy->insurance_company_id)) {
+        if (! $admin->isSystemAdmin() && ! $admin->canAccessCompany($policy->insurance_company_id)) {
             return ApiResponse::forbidden('لا تملك وصولاً لهذه الشركة');
         }
 
