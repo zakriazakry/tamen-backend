@@ -156,9 +156,9 @@
         }
 
         .terms-body {
-            font-size: 8.8px;
+            font-size: 9.4px;
             color: #475467;
-            line-height: 1.95;
+            line-height: 2.1;
         }
 
         .sign-text {
@@ -378,21 +378,27 @@
                                         <td class="money-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">{{ $totalDays }} يوم</td>
                                     </tr>
                                     <tr>
-                                        <td colspan="2" style="padding:3.6mm">
+                                        <td colspan="2" style="padding:4mm 3.6mm 4.6mm">
+                                            <table style="width:100%;border-collapse:collapse;margin-bottom:2.2mm">
+                                                <tr>
+                                                    <td class="money-label" style="padding:0">انقضاء مدة الوثيقة</td>
+                                                    <td class="money-value" style="padding:0">{{ $percent }}%</td>
+                                                </tr>
+                                            </table>
                                             <table style="width:100%;border-collapse:collapse">
                                                 <tr>
                                                     @if($percent > 0 && $percent < 100)
-                                                        <td style="width:{{ 100 - $percent }}%;height:2.6mm;background-color:#eaecf0"></td>
-                                                        <td style="width:{{ $percent }}%;height:2.6mm;background-color:{{ $statusColor }}"></td>
+                                                        <td style="width:{{ 100 - $percent }}%;height:3mm;background-color:#eaecf0"></td>
+                                                        <td style="width:{{ $percent }}%;height:3mm;background-color:{{ $statusColor }}"></td>
                                                     @elseif($percent >= 100)
-                                                        <td style="width:100%;height:2.6mm;background-color:{{ $statusColor }}"></td>
+                                                        <td style="width:100%;height:3mm;background-color:{{ $statusColor }}"></td>
                                                     @else
-                                                        <td style="width:100%;height:2.6mm;background-color:#eaecf0"></td>
+                                                        <td style="width:100%;height:3mm;background-color:#eaecf0"></td>
                                                     @endif
                                                 </tr>
                                             </table>
-                                            <div class="hero-label" style="margin-top:2.2mm">
-                                                مضى {{ $percent }}% من مدة الوثيقة · {{ $elapsed }} من {{ $totalDays }} يوم
+                                            <div class="hero-label" style="margin-top:2.4mm">
+                                                مضى {{ $elapsed }} من {{ $totalDays }} يوم
                                             </div>
                                         </td>
                                     </tr>
@@ -411,12 +417,12 @@
                     <table style="width:100%;border-collapse:collapse;border:1px solid #e4e7ec;background-color:#fcfcfd;height:100%">
                         <tr>
                             <td style="padding:6mm 6mm 6mm 4mm;border-right:3px solid #465fff;vertical-align:top">
-                                <div class="section-title" style="margin-bottom:2mm">الشروط والأحكام</div>
+                                <div class="section-title" style="margin-bottom:3mm">الشروط والأحكام</div>
                                 <div class="terms-body">
-                                    • {{ $snapshot['terms'] ?? 'وثيقة تأمين المركبات — الشروط العامة المعتمدة لدى الشركة.' }}<br>
-                                    • تُعد هذه الوثيقة صحيحة وسارية بمجرد إصدارها إلكترونياً، وتُقرأ مع الجدول والشروط المرفقة.<br>
-                                    • يجب إبراز هذه الوثيقة عند التحقق أو عند وقوع أي حادث، ولمرة واحدة عند الطلب الرسمي.<br>
-                                    • جميع المبالغ الموضحة بالدينار الليبي ما لم يُذكر خلاف ذلك.
+                                    <div style="margin-bottom:2.6mm">• {{ $snapshot['terms'] ?? 'وثيقة تأمين المركبات — الشروط العامة المعتمدة لدى الشركة.' }}</div>
+                                    <div style="margin-bottom:2.6mm">• تُعد هذه الوثيقة صحيحة وسارية بمجرد إصدارها إلكترونياً، وتُقرأ مع الجدول والشروط المرفقة.</div>
+                                    <div style="margin-bottom:2.6mm">• يجب إبراز هذه الوثيقة عند التحقق أو عند وقوع أي حادث، ولمرة واحدة عند الطلب الرسمي.</div>
+                                    <div>• جميع المبالغ الموضحة بالدينار الليبي ما لم يُذكر خلاف ذلك.</div>
                                 </div>
                             </td>
                         </tr>
@@ -427,10 +433,10 @@
                     <table style="width:100%;border-collapse:collapse;border:1px solid #dbe2ff;background-color:#f8faff;height:100%">
                         <tr>
                             <td style="padding:6mm 6mm;vertical-align:top">
-                                <div class="section-title" style="margin-bottom:2mm">التحقق من الوثيقة</div>
+                                <div class="section-title" style="margin-bottom:3mm">التحقق من الوثيقة</div>
                                 <div class="terms-body">
                                     يمكن التحقق من صحة الوثيقة في أي وقت عبر مسح رمز QR أعلاه، أو بإدخال الرقم التسلسلي
-                                    <span class="ltr" style="font-family:'cairosemibold'">{{ $policy->serial_number }}</span>
+                                    <br><span class="ltr" style="font-family:'cairosemibold'">{{ $policy->serial_number }}</span><br>
                                     في تطبيق التحقق الرسمي.
                                 </div>
                             </td>
