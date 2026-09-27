@@ -92,7 +92,7 @@ class PolicyDocumentService
 
     private function renderHtml(Policy $policy): string
     {
-        $policy->loadMissing(['company', 'product', 'plan', 'vehicle', 'owner']);
+        $policy->loadMissing(['company', 'product', 'plan', 'vehicle', 'owner', 'invoice', 'insuranceRequest']);
 
         $company = $policy->company;
 
