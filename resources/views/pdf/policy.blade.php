@@ -330,6 +330,7 @@
 </head>
 
 <body>
+    @php $companyName = $company->name_ar ?? config('app.name'); @endphp
 
     @php
         $statusMap = [
