@@ -18,12 +18,29 @@ class AdminSettingsTest extends TestCase
     {
         parent::setUp();
 
-        $permission = Permission::query()->create(['name' => 'settings.manage', 'label_ar' => 'إدارة الإعدادات']);
-        $role = Role::query()->create(['name' => 'company_admin', 'label_ar' => 'مدير شركة']);
-        $role->permissions()->attach($permission);
+        $permissions = [
+            'system.dashboard.view' => 'عرض لوحة التحكم',
+            'system.settings.view' => 'عرض الإعدادات',
+            'system.settings.manage' => 'إدارة الإعدادات',
+        ];
+
+        foreach ($permissions as $name => $label) {
+            Permission::query()->create([
+                'name' => $name,
+                'label_ar' => $label,
+                'scope' => Permission::SCOPE_SYSTEM,
+            ]);
+        }
+
+        $role = Role::query()->create([
+            'name' => 'system_admin',
+            'label_ar' => 'مدير المنصة',
+            'scope' => Role::SCOPE_SYSTEM,
+        ]);
+        $role->permissions()->attach(Permission::query()->pluck('id'));
 
         $admin = AdminUser::query()->create([
-            'name' => 'مدير الشركة',
+            'name' => 'مدير المنصة',
             'email' => 'manager@test.ly',
             'password' => 'secret123',
             'is_active' => true,

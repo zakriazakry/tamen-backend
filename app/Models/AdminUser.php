@@ -66,13 +66,14 @@ class AdminUser extends Authenticatable
     }
 
     /**
-     * Platform-level admin: holds at least one system-scoped role attached
-     * globally. Company staff can never satisfy this, no matter which
-     * permissions their roles carry.
+     * Platform-level admin: the super admin role always qualifies, otherwise
+     * the admin needs at least one system-scoped role attached globally.
+     * Company staff can never satisfy this, no matter which permissions their
+     * roles carry.
      */
     public function isSystemAdmin(): bool
     {
-        return $this->assignedRoles()->contains(
+        return $this->isSuperAdmin() || $this->assignedRoles()->contains(
             fn (Role $role) => $role->scope === Role::SCOPE_SYSTEM
                 && $role->pivot?->insurance_company_id === null
         );

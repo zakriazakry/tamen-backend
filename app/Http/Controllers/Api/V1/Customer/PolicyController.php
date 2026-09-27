@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\PolicyResource;
 use App\Models\InsurancePlan;
 use App\Models\Policy;
 use App\Models\Vehicle;
+use App\Services\PolicyDocumentService;
 use App\Services\PolicyIssuanceService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -58,17 +59,21 @@ class PolicyController extends Controller
         return ApiResponse::success(new PolicyResource($policy));
     }
 
+    /**
+     * Serves the policy PDF. `?inline=1` previews it in the browser instead of
+     * downloading; `?regenerate=1` rebuilds the file first.
+     */
     public function document(Request $request, Policy $policy)
     {
         if ($policy->owner_id !== $request->user('customer')->id) {
             return ApiResponse::notFound('الوثيقة غير موجودة');
         }
 
-        if ($policy->pdf_path) {
-            return response()->download(storage_path('app/public/'.$policy->pdf_path));
-        }
-
-        return ApiResponse::error('وثيقة PDF غير متوفرة بعد', 'NO_PDF', null, 404);
+        return app(PolicyDocumentService::class)->response(
+            $policy,
+            inline: $request->boolean('inline'),
+            force: $request->boolean('regenerate'),
+        );
     }
 
     /**

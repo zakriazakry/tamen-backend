@@ -31,7 +31,7 @@ class PolicyIssuanceService
             return $request->policy;
         }
 
-        return DB::transaction(function () use ($request, $admin, $paid) {
+        $policy = DB::transaction(function () use ($request, $admin, $paid) {
             $request->refresh();
             if (! in_array($request->status, ['approved', 'paid', 'pending_payment'], true)) {
                 throw new RuntimeException('الطلب غير جاهز للإصدار');
@@ -122,6 +122,12 @@ class PolicyIssuanceService
 
             return $policy;
         });
+
+        // The PDF is produced outside the transaction: a rendering problem must
+        // never roll back an issued policy.
+        $this->generateDocument($policy);
+
+        return $policy;
     }
 
     /**
@@ -129,7 +135,7 @@ class PolicyIssuanceService
      */
     public function issueDirect(User $owner, Vehicle $vehicle, InsurancePlan $plan, InsuranceProduct $product): Policy
     {
-        return DB::transaction(function () use ($owner, $vehicle, $plan, $product) {
+        $policy = DB::transaction(function () use ($owner, $vehicle, $plan, $product) {
             $quote = $this->pricing->calculate($plan, $vehicle);
 
             $startsAt = now();
@@ -195,5 +201,22 @@ class PolicyIssuanceService
 
             return $policy;
         });
+
+        $this->generateDocument($policy);
+
+        return $policy;
+    }
+
+    /**
+     * Best-effort PDF rendering. The policy is already valid at this point, so
+     * a document failure is reported instead of surfacing to the caller.
+     */
+    private function generateDocument(Policy $policy): void
+    {
+        try {
+            app(PolicyDocumentService::class)->generate($policy);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

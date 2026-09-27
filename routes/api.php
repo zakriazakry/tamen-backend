@@ -224,6 +224,8 @@ Route::prefix('v1')->group(function () {
                 ->middleware('admin.permission:system.reports.view,company.policies.view');
             Route::get('policies/{policy}', [Admin\PolicyController::class, 'show'])
                 ->middleware('admin.permission:system.reports.view,company.policies.view');
+            Route::get('policies/{policy}/document', [Admin\PolicyController::class, 'document'])
+                ->middleware('admin.permission:system.reports.view,company.policies.view');
             Route::post('policies/{policy}/revoke', [Admin\PolicyController::class, 'revoke'])
                 ->middleware('admin.permission:company.policies.revoke');
             Route::post('policies/{policy}/cancel', [Admin\PolicyController::class, 'cancel'])

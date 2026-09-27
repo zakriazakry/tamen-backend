@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\Admin\RevokePolicyRequest;
 use App\Http\Resources\Api\V1\AdminPolicyResource;
 use App\Models\Policy;
 use App\Services\NotificationService;
+use App\Services\PolicyDocumentService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,24 @@ class PolicyController extends Controller
         $policy->load(['company', 'product', 'plan', 'vehicle', 'owner', 'invoice']);
 
         return ApiResponse::success(new AdminPolicyResource($policy));
+    }
+
+    /**
+     * Serves the policy PDF to the admin. `?inline=1` previews it in the
+     * browser; `?regenerate=1` rebuilds it first.
+     */
+    public function document(Request $request, Policy $policy)
+    {
+        $admin = $request->user('admin');
+        if (! $admin->isSystemAdmin() && ! $admin->canAccessCompany($policy->insurance_company_id)) {
+            return ApiResponse::forbidden('لا تملك وصولاً لهذه الشركة');
+        }
+
+        return app(PolicyDocumentService::class)->response(
+            $policy,
+            inline: $request->boolean('inline'),
+            force: $request->boolean('regenerate'),
+        );
     }
 
     public function revoke(RevokePolicyRequest $request, Policy $policy)
