@@ -165,6 +165,23 @@ class PolicyDocumentTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists($policy->fresh()->pdf_path));
     }
 
+    public function test_backfill_command_repairs_a_file_deleted_from_storage(): void
+    {
+        $policy = app(PolicyIssuanceService::class)->issueDirect(
+            $this->customer, $this->vehicle, $this->plan, $this->product,
+        );
+
+        // The path is still recorded, only the file is gone — e.g. after a wipe.
+        Storage::disk('public')->delete($policy->pdf_path);
+
+        $this->assertNotNull($policy->fresh()->pdf_path);
+        $this->assertFalse(Storage::disk('public')->exists($policy->pdf_path));
+
+        $this->artisan('policies:documents')->assertSuccessful();
+
+        $this->assertTrue(Storage::disk('public')->exists($policy->fresh()->pdf_path));
+    }
+
     public function test_service_can_render_binary_without_touching_storage(): void
     {
         $policy = app(PolicyIssuanceService::class)->issueDirect(

@@ -5,10 +5,15 @@ namespace App\Console\Commands;
 use App\Models\Policy;
 use App\Services\PolicyDocumentService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Renders the PDF document for policies that do not have one yet.
+ * Renders the PDF document for insurance policies.
+ *
+ * A policy is considered "missing" when it has no recorded path OR the file it
+ * points at no longer exists on the disk, so a wiped or restored storage
+ * directory is healed by simply re-running this command.
  *
  * Usage:
  *   php artisan policies:documents             # only missing documents
@@ -25,36 +30,60 @@ class GeneratePolicyDocuments extends Command
 
     public function handle(PolicyDocumentService $documents): int
     {
+        $force = (bool) $this->option('force');
+        $onlyId = $this->option('policy');
+
+        $total = Policy::query()->count();
+
         $query = Policy::query()->with(['company', 'product', 'plan', 'vehicle', 'owner', 'invoice']);
 
-        if ($id = $this->option('policy')) {
-            $query->whereKey($id);
-        } elseif (! $this->option('force')) {
-            $query->whereNull('pdf_path');
+        if ($onlyId) {
+            $query->whereKey($onlyId);
         }
 
-        $policies = $query->orderBy('id')->get();
+        $candidates = $query->orderBy('id')->get();
 
-        if ($policies->isEmpty()) {
-            $this->info('لا توجد وثائق بحاجة إلى توليد.');
+        // Skip anything whose file is already on disk, unless asked to rebuild.
+        if (! $force) {
+            $candidates = $candidates
+                ->reject(fn (Policy $policy) => $this->documentExists($policy))
+                ->values();
+        }
+
+        $this->line("  إجمالي الوثائق: {$total}");
+
+        if ($candidates->isEmpty()) {
+            $this->info('كل الوثائق لديها ملف PDF موجود بالفعل. استخدم --force لإعادة التوليد.');
 
             return self::SUCCESS;
         }
 
-        $this->withProgressBar($policies, function (Policy $policy) use ($documents) {
+        $this->line("  بحاجة إلى توليد: {$candidates->count()}");
+        $this->newLine();
+
+        $generated = 0;
+        $failed = 0;
+
+        foreach ($candidates as $policy) {
             try {
-                $path = $documents->ensure($policy, force: (bool) $this->option('force'));
-                $this->newLine();
+                $path = $documents->ensure($policy, force: $force);
+                $generated++;
                 $this->line("  ✔ {$policy->policy_number} → {$path}");
             } catch (Throwable $e) {
-                $this->newLine();
+                $failed++;
                 $this->error("  ✖ {$policy->policy_number}: {$e->getMessage()}");
             }
-        });
+        }
 
-        $this->newLine(2);
-        $this->info('تمت المعالجة: '.$policies->count().' وثيقة.');
+        $this->newLine();
+        $this->info("تم التوليد: {$generated}".($failed ? "  |  فشل: {$failed}" : ''));
 
-        return self::SUCCESS;
+        return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function documentExists(Policy $policy): bool
+    {
+        return $policy->pdf_path
+            && Storage::disk(PolicyDocumentService::DISK)->exists($policy->pdf_path);
     }
 }
