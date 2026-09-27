@@ -225,7 +225,7 @@
     {{-- ==================== BRAND HEADER ==================== --}}
     <table style="width:100%;border-collapse:collapse">
         <tr>
-            <td style="background-color:#465fff;padding:10mm 9mm">
+            <td style="background-color:#465fff;padding:8.5mm 9mm">
                 <table style="width:100%;border-collapse:collapse">
                     <tr>
                         <td style="width:19mm;vertical-align:middle;padding-left:4mm">
@@ -265,7 +265,7 @@
     <div style="padding:0 9mm">
 
         {{-- ==================== HERO ==================== --}}
-        <table style="width:100%;border-collapse:collapse;margin-top:10mm;margin-bottom:10mm">
+        <table style="width:100%;border-collapse:collapse;margin-top:9.5mm;margin-bottom:9mm">
             <tr>
                 <td style="width:40%;border:1px solid #dbe2ff;background-color:#f8faff;padding:7mm 6mm;vertical-align:middle">
                     <div class="hero-label">رقم الوثيقة</div>
@@ -307,8 +307,8 @@
                                     <table style="width:100%;border-collapse:collapse">
                                         @foreach ($rows as $i => [$label, $value, $ltrValue])
                                             <tr>
-                                                <td class="field-label" style="padding:4mm 3.6mm;{{ $i < count($rows) - 1 ? 'border-bottom:1px solid #f2f4f7' : '' }}">{{ $label }}</td>
-                                                <td class="field-value" style="padding:4mm 3.6mm;{{ $i < count($rows) - 1 ? 'border-bottom:1px solid #f2f4f7' : '' }}">
+                                                <td class="field-label" style="padding:3.8mm 3.6mm;{{ $i < count($rows) - 1 ? 'border-bottom:1px solid #f2f4f7' : '' }}">{{ $label }}</td>
+                                                <td class="field-value" style="padding:3.8mm 3.6mm;{{ $i < count($rows) - 1 ? 'border-bottom:1px solid #f2f4f7' : '' }}">
                                                     @if($ltrValue)<span class="ltr">{{ $value }}</span>@else{{ $value }}@endif
                                                 </td>
                                             </tr>
@@ -334,16 +334,16 @@
                             <td style="padding:0">
                                 <table style="width:100%;border-collapse:collapse">
                                     <tr>
-                                        <td class="money-label" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">قيمة التأمين</td>
-                                        <td class="money-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">{!! $money($policy->price) !!}</td>
+                                        <td class="money-label" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">قيمة التأمين</td>
+                                        <td class="money-value" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">{!! $money($policy->price) !!}</td>
                                     </tr>
                                     <tr>
-                                        <td class="money-label" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">رقم الفاتورة</td>
-                                        <td class="money-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7"><span class="ltr">{{ $policy->invoice?->invoice_number ?? '—' }}</span></td>
+                                        <td class="money-label" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">رقم الفاتورة</td>
+                                        <td class="money-value" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7"><span class="ltr">{{ $policy->invoice?->invoice_number ?? '—' }}</span></td>
                                     </tr>
                                     <tr>
-                                        <td class="money-label" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">حالة السداد</td>
-                                        <td class="money-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">
+                                        <td class="money-label" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">حالة السداد</td>
+                                        <td class="money-value" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">
                                             {{ $policy->invoice ? ($payMap[$policy->invoice->status] ?? $policy->invoice->status) : '—' }}
                                         </td>
                                     </tr>
@@ -366,16 +366,16 @@
                             <td style="padding:0">
                                 <table style="width:100%;border-collapse:collapse">
                                     <tr>
-                                        <td class="money-label" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">تبدأ من</td>
-                                        <td class="date-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7;text-align:left"><span class="ltr">{{ $date($policy->starts_at) }}</span></td>
+                                        <td class="money-label" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">تبدأ من</td>
+                                        <td class="date-value" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7;text-align:left"><span class="ltr">{{ $date($policy->starts_at) }}</span></td>
                                     </tr>
                                     <tr>
-                                        <td class="money-label" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">تنتهي في</td>
-                                        <td class="date-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7;text-align:left"><span class="ltr">{{ $date($policy->expires_at) }}</span></td>
+                                        <td class="money-label" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">تنتهي في</td>
+                                        <td class="date-value" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7;text-align:left"><span class="ltr">{{ $date($policy->expires_at) }}</span></td>
                                     </tr>
                                     <tr>
-                                        <td class="money-label" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">مدة الوثيقة</td>
-                                        <td class="money-value" style="padding:4mm 3.6mm;border-bottom:1px solid #f2f4f7">{{ $totalDays }} يوم</td>
+                                        <td class="money-label" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">مدة الوثيقة</td>
+                                        <td class="money-value" style="padding:3.9mm 3.6mm;border-bottom:1px solid #f2f4f7">{{ $totalDays }} يوم</td>
                                     </tr>
                                     <tr>
                                         <td colspan="2" style="padding:4mm 3.6mm 4.6mm">
