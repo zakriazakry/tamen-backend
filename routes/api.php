@@ -237,19 +237,19 @@ Route::prefix('v1')->group(function () {
             Route::get('payment-webhooks', [Admin\BillingController::class, 'webhooks'])
                 ->middleware('admin.system:system.billing.view');
 
-            // Customers
+            // Customers — platform only, company staff have no customer/vehicle pages
             Route::get('customers', [Admin\CustomerController::class, 'index'])
-                ->middleware('admin.permission:system.customers.view,company.customers.view');
+                ->middleware('admin.system:system.customers.view');
             Route::get('customers/{user}', [Admin\CustomerController::class, 'show'])
-                ->middleware('admin.permission:system.customers.view,company.customers.view');
+                ->middleware('admin.system:system.customers.view');
             Route::patch('customers/{user}/status', [Admin\CustomerController::class, 'updateStatus'])
                 ->middleware('admin.system:system.customers.manage');
 
-            // Vehicles (cars)
+            // Vehicles (cars) — platform only
             Route::get('vehicles', [Admin\VehicleController::class, 'index'])
-                ->middleware('admin.permission:system.vehicles.view,company.vehicles.view');
+                ->middleware('admin.system:system.vehicles.view');
             Route::get('vehicles/{vehicle}', [Admin\VehicleController::class, 'show'])
-                ->middleware('admin.permission:system.vehicles.view,company.vehicles.view');
+                ->middleware('admin.system:system.vehicles.view');
 
             // Officers — platform only, the field force is not company-scoped
             Route::get('officers', [Admin\OfficerController::class, 'index'])

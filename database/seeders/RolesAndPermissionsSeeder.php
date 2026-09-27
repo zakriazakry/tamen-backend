@@ -84,8 +84,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'company.billing.view',
             'company.billing.refund',
             'company.reports.view',
-            'company.customers.view',
-            'company.vehicles.view',
         ],
 
         'company_operations' => [
@@ -103,8 +101,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'company.claims.manage',
             'company.billing.view',
             'company.reports.view',
-            'company.customers.view',
-            'company.vehicles.view',
         ],
 
         'company_policies' => [
@@ -115,8 +111,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'company.policies.view',
             'company.policies.issue',
             'company.policies.revoke',
-            'company.customers.view',
-            'company.vehicles.view',
         ],
 
         'company_finance' => [
@@ -133,7 +127,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'company.policies.view',
             'company.claims.view',
             'company.claims.manage',
-            'company.customers.view',
         ],
 
         'company_viewer' => [

@@ -58,8 +58,6 @@ class Permission extends Model
         'company.billing.view' => ['عرض فواتير الشركة', self::SCOPE_COMPANY],
         'company.billing.refund' => ['استرجاع مدفوعات الشركة', self::SCOPE_COMPANY],
         'company.reports.view' => ['تقارير الشركة', self::SCOPE_COMPANY],
-        'company.customers.view' => ['عرض عملاء الشركة', self::SCOPE_COMPANY],
-        'company.vehicles.view' => ['عرض مركبات الشركة', self::SCOPE_COMPANY],
     ];
 
     protected $fillable = ['name', 'label_ar', 'scope'];
