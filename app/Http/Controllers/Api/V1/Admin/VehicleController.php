@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 
 class VehicleController extends Controller
 {
+    use FiltersRequests;
+
     public function index(Request $request)
     {
         $admin = $request->user('admin');
