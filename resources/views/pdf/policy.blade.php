@@ -1,4 +1,434 @@
-        <table class="section-table">
+        <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+
+    <style>
+        @page {
+            margin-top: 0;
+            margin-right: 0;
+            margin-bottom: 30mm;
+            margin-left: 0;
+            footer: html_pageFooter;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'cairo', 'DejaVu Sans', sans-serif;
+            direction: rtl;
+            unicode-bidi: embed;
+            color: #101828;
+            font-size: 10.5px;
+            line-height: 1.9;
+        }
+
+        .ltr {
+            direction: ltr;
+            unicode-bidi: embed;
+        }
+
+        .strong {
+            font-family: 'cairosemibold', 'cairo', sans-serif;
+        }
+
+        .bold {
+            font-family: 'cairoblack', 'cairo', sans-serif;
+        }
+
+        /* ---------- brand header ---------- */
+        .header-band {
+            background-color: #153e75;
+            padding: 8mm 10mm;
+        }
+
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .doc-title {
+            font-family: 'cairoblack', 'cairo', sans-serif;
+            font-size: 24px;
+            color: #ffffff;
+            line-height: 1.05;
+        }
+
+        .doc-sub {
+            font-family: 'cairosemibold', 'cairo', sans-serif;
+            font-size: 9px;
+            color: #c7d2fe;
+        }
+
+        .brand-name {
+            font-family: 'cairoblack', 'cairo', sans-serif;
+            font-size: 16px;
+            color: #ffffff;
+            line-height: 1.3;
+        }
+
+        .brand-meta {
+            font-size: 8.6px;
+            color: #c7d2fe;
+            line-height: 1.7;
+        }
+
+        .logo-holder {
+            background-color: #ffffff;
+            padding: 1.6mm;
+        }
+
+        /* ---------- page ---------- */
+        .page {
+            padding: 0 10mm;
+        }
+
+        /* ---------- hero ---------- */
+        .doc-hero {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 7mm 0 8mm;
+        }
+
+        .doc-hero td {
+            border: 1px solid #d0d5dd;
+            background-color: #f8fafc;
+            padding: 5mm 5.5mm;
+            vertical-align: middle;
+        }
+
+        .hero-label {
+            font-size: 8.5px;
+            color: #667085;
+        }
+
+        .hero-number {
+            font-family: 'cairoblack', 'cairo', sans-serif;
+            font-size: 18px;
+            color: #153e75;
+            line-height: 1.3;
+        }
+
+        .hero-serial {
+            font-family: 'cairoblack', 'cairo', sans-serif;
+            font-size: 14px;
+            color: #153e75;
+            letter-spacing: 1px;
+        }
+
+        .qr-caption {
+            font-size: 7.4px;
+            color: #667085;
+        }
+
+        .status-text {
+            font-family: 'cairoblack', 'cairo', sans-serif;
+            font-size: 13px;
+            color: #ffffff;
+            text-align: center;
+        }
+
+        /* ---------- sections ---------- */
+        .section {
+            margin-bottom: 7mm;
+        }
+
+        .section-title {
+            font-size: 12px;
+            color: #153e75;
+            border-right: 4px solid #153e75;
+            padding-right: 3mm;
+            margin-bottom: 3.6mm;
+            line-height: 1.5;
+        }
+
+        .section-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #d0d5dd;
+        }
+
+        .section-table td {
+            padding: 3.6mm 4mm;
+            border: 1px solid #e4e7ec;
+            font-size: 10px;
+            vertical-align: top;
+            line-height: 1.8;
+        }
+
+        .section-table .label {
+            background-color: #f8fafc;
+            color: #475467;
+            width: 20%;
+        }
+
+        .section-table .label.split {
+            width: 20%;
+        }
+
+        .section-table .value {
+            color: #101828;
+            font-family: 'cairosemibold', 'cairo', sans-serif;
+            width: 30%;
+        }
+
+        /* ---------- money / validity ---------- */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .financial-box {
+            border: 1px solid #d0d5dd;
+        }
+
+        .validity-box {
+            border: 1px solid #d0d5dd;
+        }
+
+        .box-head {
+            background-color: #153e75;
+            color: #ffffff;
+            padding: 3.4mm 4mm;
+            font-size: 10.5px;
+        }
+
+        .box-row td {
+            padding: 3.2mm 4mm;
+            border-bottom: 1px solid #e4e7ec;
+            font-size: 9.6px;
+        }
+
+        .box-label {
+            color: #475467;
+            width: 46%;
+        }
+
+        .box-value {
+            color: #101828;
+            font-family: 'cairosemibold', 'cairo', sans-serif;
+            text-align: left;
+        }
+
+        .total-row td {
+            background-color: #ecf3ff;
+            color: #153e75;
+            font-family: 'cairoblack', 'cairo', sans-serif;
+            padding: 3.8mm 4mm;
+            border-top: 2px solid #153e75;
+            font-size: 12px;
+        }
+
+        /* ---------- coverage note ---------- */
+        .coverage-note {
+            border: 1px solid #d0d5dd;
+            border-right: 4px solid #153e75;
+            background-color: #fcfcfd;
+            padding: 4.6mm 5mm;
+            margin-top: 2mm;
+        }
+
+        .coverage-note-title {
+            font-size: 11px;
+            color: #153e75;
+            margin-bottom: 2.2mm;
+        }
+
+        .coverage-note-body {
+            font-size: 9.4px;
+            color: #475467;
+            line-height: 2;
+        }
+
+        /* ---------- legal + verification ---------- */
+        .legal-box {
+            border: 1px solid #d0d5dd;
+            padding: 4.6mm 5mm;
+            margin-top: 6mm;
+        }
+
+        .legal-title {
+            font-size: 11px;
+            color: #153e75;
+            margin-bottom: 2.6mm;
+        }
+
+        .legal-text {
+            font-size: 9px;
+            color: #475467;
+        }
+
+        .legal-item {
+            margin-bottom: 2.4mm;
+            line-height: 1.95;
+        }
+
+        .verification-box {
+            border: 1px solid #d0d5dd;
+            background-color: #f8fafc;
+            padding: 4.6mm 5mm;
+            margin-top: 6mm;
+        }
+
+        .verify-title {
+            font-size: 11px;
+            color: #153e75;
+            margin-bottom: 2.6mm;
+        }
+
+        .verify-text {
+            font-size: 9px;
+            color: #475467;
+            line-height: 2;
+        }
+
+        /* ---------- signatures ---------- */
+        .sign-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16mm;
+        }
+
+        .sign-table td {
+            width: 33.33%;
+            text-align: center;
+            font-size: 8.6px;
+            color: #667085;
+            padding-top: 2mm;
+        }
+
+        .sign-space {
+            height: 6mm;
+        }
+
+        .sign-line {
+            width: 46mm;
+            border-top: 1px solid #98a2b3;
+            margin: 0 auto;
+            padding-top: 2.2mm;
+        }
+
+        /* ---------- footer ---------- */
+        .footer-note {
+            font-size: 8px;
+            color: #667085;
+        }
+
+        .footer-code {
+            font-size: 8px;
+            color: #153e75;
+            font-family: 'cairosemibold', 'cairo', sans-serif;
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+
+    @php
+        $statusMap = [
+            'active' => ['سارية', '#12b76a'],
+            'expiring_soon' => ['قريبة الانتهاء', '#f79009'],
+            'expired' => ['منتهية', '#98a2b3'],
+            'revoked' => ['مبطلة', '#f04438'],
+            'cancelled' => ['ملغاة', '#f04438'],
+        ];
+        [$statusText, $statusColor] = $statusMap[$status] ?? ['غير معروفة', '#98a2b3'];
+
+        $currency = $policy->currency ?: 'LYD';
+        $money = fn ($v) => '<span class="ltr">'.number_format((float) $v, 2).'</span> '.$currency;
+        $date = fn ($d) => $d ? $d->format('Y/m/d') : '—';
+
+        $companyName = $company->name_ar ?? config('app.name');
+        $requestNumber = $policy->insuranceRequest?->request_number;
+
+        $payMap = ['paid' => 'مسددة', 'pending' => 'بانتظار السداد', 'failed' => 'فاشلة', 'refunded' => 'مسترجعة'];
+
+        $vehicleName = trim(($vehicle->make ?? '').' '.($vehicle->model ?? '')) ?: '—';
+        $qrUrl = rtrim((string) config('app.url'), '/').'/api/v1/verify/'.$policy->serial_number;
+    @endphp
+
+    {{-- ==================== BRAND HEADER ==================== --}}
+    <table class="header-table">
+        <tr>
+            <td style="width:100%;background-color:#153e75;padding:8mm 10mm">
+                <table class="header-table">
+                    <tr>
+                        <td style="width:19mm;vertical-align:middle;padding-left:4mm">
+                            <table style="border-collapse:collapse">
+                                <tr>
+                                    <td class="logo-holder">
+                                        @if($logo)
+                                            <img src="{{ $logo }}" style="width:14mm;height:14mm" alt="logo">
+                                        @else
+                                            <div style="width:14mm;height:14mm"></div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="vertical-align:middle">
+                            <div class="brand-name">{{ $companyName }}</div>
+                            @if($company?->legal_name)
+                                <div class="brand-meta">{{ $company->legal_name }}</div>
+                            @endif
+                            <div class="brand-meta">
+                                @if($company?->phone)<span class="ltr">{{ $company->phone }}</span>@endif
+                                @if($company?->phone && $company?->address) · @endif
+                                {{ $company?->address }}
+                            </div>
+                        </td>
+                        <td style="text-align:left;vertical-align:middle;width:52mm">
+                            <div class="doc-title">وثيقة تأمين</div>
+                            <div class="doc-sub">تأمين المركبات</div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <div class="page">
+
+        {{-- ==================== HERO ==================== --}}
+        <table class="doc-hero">
+            <tr>
+                <td style="width:38%">
+                    <div class="hero-label">رقم الوثيقة</div>
+                    <div class="hero-number"><span class="ltr">{{ $policy->policy_number }}</span></div>
+                    <div class="hero-label" style="margin-top:2.4mm">الرقم التسلسلي</div>
+                    <div class="hero-serial"><span class="ltr">{{ $policy->serial_number }}</span></div>
+                </td>
+                <td style="width:24%;text-align:center">
+                    <barcode code="{{ $qrUrl }}" type="QR" size="0.8" error="M" disableborder="true" />
+                    <div class="qr-caption" style="margin-top:1.4mm">امسح للتحقق</div>
+                </td>
+                <td style="width:38%;padding:0">
+                    <table style="width:100%;border-collapse:collapse">
+                        <tr>
+                            <td class="status-text" style="background-color:{{ $statusColor }};padding:3.6mm 4mm">{{ $statusText }}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:4.4mm 5mm">
+                                <div class="hero-label">تاريخ الإصدار</div>
+                                <div class="hero-number" style="font-size:13px"><span class="ltr">{{ $date($policy->issued_at ?? $policy->created_at) }}</span></div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        {{-- ==================== FIRST SECTION ==================== --}}
+        <div class="section">
+            <div class="section-title bold">أولاً: بيانات المؤمَّن له</div>
+            <table class="section-table">
             <tr>
                 <td class="label">الاسم</td>
                 <td class="value">{{ $owner->name ?? '—' }}</td>
