@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\Customer\LoginRequest;
 use App\Http\Requests\Api\V1\Customer\RegisterRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Rules\LibyanNationalIdRule;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -78,8 +79,14 @@ class AuthController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'unique:users,email,'.$user->id],
+            'email' => ['sometimes', 'email', 'unique:users,email,'.$user->id],
             'phone' => ['sometimes', 'string', 'regex:/^09[0-9]{8}$/', 'unique:users,phone,'.$user->id],
+            'national_id' => ['sometimes', 'string', new LibyanNationalIdRule, 'unique:users,national_id,'.$user->id],
+        ], [
+            'email.email' => 'البريد الإلكتروني غير صحيح.',
+            'email.unique' => 'البريد الإلكتروني مسجّل مسبقًا.',
+            'national_id.string' => 'الرقم الوطني يجب أن يكون نصًا.',
+            'national_id.unique' => 'الرقم الوطني مسجّل مسبقًا.',
         ]);
 
         $user->update($validated);
