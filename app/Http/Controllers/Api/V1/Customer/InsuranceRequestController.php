@@ -13,6 +13,7 @@ use App\Models\InsuranceRequest;
 use App\Models\Invoice;
 use App\Models\ProductDocumentRequirement;
 use App\Models\Vehicle;
+use App\Services\InsuranceRequestPaymentService;
 use App\Services\SerialGenerator;
 use App\Services\WalletService;
 use App\Support\ApiResponse;
@@ -178,17 +179,25 @@ class InsuranceRequestController extends Controller
             );
         }
 
-        $product = InsuranceProduct::find($insuranceRequest->insurance_product_id);
-        $autoIssue = $product?->company->auto_issue_enabled && ! $product->requires_manual_review;
+        $user = $request->user('customer');
 
-        $insuranceRequest->update([
-            'status' => $autoIssue ? 'approved' : 'pending_review',
-            'submitted_at' => now(),
-        ]);
+        // The full insurance fee must be settled from the wallet before the
+        // request leaves pending_documents. Anything less aborts the submission.
+        DB::transaction(function () use ($insuranceRequest, $user) {
+            app(InsuranceRequestPaymentService::class)->payFromWallet($insuranceRequest, $user);
+
+            $product = InsuranceProduct::find($insuranceRequest->insurance_product_id);
+            $autoIssue = $product?->company->auto_issue_enabled && ! $product->requires_manual_review;
+
+            $insuranceRequest->update([
+                'status' => $autoIssue ? 'approved' : 'pending_review',
+                'submitted_at' => now(),
+            ]);
+        });
 
         $insuranceRequest->load(['company', 'product', 'plan', 'vehicle', 'documents']);
 
-        return ApiResponse::success(new InsuranceRequestResource($insuranceRequest), 'تم تقديم الطلب');
+        return ApiResponse::success(new InsuranceRequestResource($insuranceRequest), 'تم تقديم الطلب ودفع الرسوم من المحفظة');
     }
 
     public function cancel(Request $request, InsuranceRequest $insuranceRequest)

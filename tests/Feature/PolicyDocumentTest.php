@@ -53,6 +53,9 @@ class PolicyDocumentTest extends TestCase
             'name' => 'عميل تجريبي', 'phone' => '0911111111',
             'national_id' => '119900000001', 'password' => 'secret123', 'status' => 'active',
         ]);
+        // Issuance is wallet-backed, so fund the customer before any policy.
+        $this->customer->wallet = 100000;
+        $this->customer->save();
 
         $this->vehicle = Vehicle::query()->create([
             'owner_id' => $this->customer->id, 'make' => 'Toyota', 'model' => 'Corolla',

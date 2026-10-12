@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Policy;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -43,9 +44,19 @@ class PolicyIssuanceService
             $vehicle = $request->vehicle()->lockForUpdate()->first();
             $owner = $request->user;
 
+            // When the customer already paid from the wallet at submission, the
+            // invoice exists — reuse it instead of charging/invoicing again.
+            $invoice = Invoice::query()
+                ->where('insurance_request_id', $request->id)
+                ->orderByDesc('id')
+                ->first();
+
             $price = (float) $plan->base_price;
             if ($request->quote) {
                 $price = (float) $request->quote->total_amount;
+            }
+            if ($invoice) {
+                $price = (float) $invoice->amount;
             }
 
             $startsAt = now();
@@ -76,39 +87,44 @@ class PolicyIssuanceService
                 ],
             ]);
 
-            $invoice = Invoice::create([
-                'invoice_number' => SerialGenerator::invoiceNumber(),
-                'user_id' => $owner->id,
-                'insurance_company_id' => $company->id,
-                'vehicle_id' => $vehicle->id,
-                'policy_id' => $policy->id,
-                'insurance_request_id' => $request->id,
-                'subtotal' => $price,
-                'fees' => 0,
-                'tax' => 0,
-                'discount' => 0,
-                'amount' => $price,
-                'currency' => $plan->currency,
-                'status' => $paid ? 'paid' : 'pending',
-                'description' => "تأمين مركبة {$vehicle->make} {$vehicle->model} لمدة {$plan->duration_months} شهر",
-                'paid_at' => $paid ? now() : null,
-            ]);
-
-            $policy->update(['invoice_id' => $invoice->id]);
-
-            if ($paid) {
-                Payment::create([
-                    'uuid' => SerialGenerator::uuid(),
-                    'invoice_id' => $invoice->id,
+            if ($invoice) {
+                // Already paid from the wallet at submission — just link it.
+                $invoice->update(['policy_id' => $policy->id]);
+            } else {
+                $invoice = Invoice::create([
+                    'invoice_number' => SerialGenerator::invoiceNumber(),
                     'user_id' => $owner->id,
-                    'provider' => 'mock',
-                    'provider_transaction_id' => 'MOCK-'.now()->timestamp,
+                    'insurance_company_id' => $company->id,
+                    'vehicle_id' => $vehicle->id,
+                    'policy_id' => $policy->id,
+                    'insurance_request_id' => $request->id,
+                    'subtotal' => $price,
+                    'fees' => 0,
+                    'tax' => 0,
+                    'discount' => 0,
                     'amount' => $price,
                     'currency' => $plan->currency,
-                    'status' => 'paid',
-                    'paid_at' => now(),
+                    'status' => $paid ? 'paid' : 'pending',
+                    'description' => "تأمين مركبة {$vehicle->make} {$vehicle->model} لمدة {$plan->duration_months} شهر",
+                    'paid_at' => $paid ? now() : null,
                 ]);
+
+                if ($paid) {
+                    Payment::create([
+                        'uuid' => SerialGenerator::uuid(),
+                        'invoice_id' => $invoice->id,
+                        'user_id' => $owner->id,
+                        'provider' => 'mock',
+                        'provider_transaction_id' => 'MOCK-'.now()->timestamp,
+                        'amount' => $price,
+                        'currency' => $plan->currency,
+                        'status' => 'paid',
+                        'paid_at' => now(),
+                    ]);
+                }
             }
+
+            $policy->update(['invoice_id' => $invoice->id]);
 
             $vehicle->update(['active_policy_id' => $policy->id]);
 
@@ -176,10 +192,22 @@ class PolicyIssuanceService
                 'discount' => 0,
                 'amount' => $quote['total_amount'],
                 'currency' => $plan->currency,
-                'status' => 'paid',
+                'status' => 'pending',
                 'description' => "تأمين مركبة {$vehicle->make} {$vehicle->model} لمدة {$plan->duration_months} شهر",
-                'paid_at' => now(),
             ]);
+
+            // The wallet is the only payment method — no policy is issued unpaid.
+            if (Money::isPositive((string) $quote['total_amount'])) {
+                app(WalletService::class)->debit(
+                    $owner->id,
+                    (string) $quote['total_amount'],
+                    'invoice-payment:'.$invoice->id,
+                    'دفع رسوم الوثيقة '.$policy->policy_number,
+                    ['policy_id' => $policy->id, 'invoice_id' => $invoice->id],
+                );
+            }
+
+            $invoice->update(['status' => 'paid', 'paid_at' => now()]);
 
             $policy->update(['invoice_id' => $invoice->id]);
 
@@ -187,8 +215,8 @@ class PolicyIssuanceService
                 'uuid' => SerialGenerator::uuid(),
                 'invoice_id' => $invoice->id,
                 'user_id' => $owner->id,
-                'provider' => 'mock',
-                'provider_transaction_id' => 'MOCK-'.now()->timestamp,
+                'provider' => 'wallet',
+                'provider_transaction_id' => 'policy-direct:'.$policy->id,
                 'amount' => $quote['total_amount'],
                 'currency' => $plan->currency,
                 'status' => 'paid',

@@ -181,6 +181,13 @@ class WalletService
             return null;
         }
 
+        // Nothing to credit for a zero-fee invoice — just close it out.
+        if (! Money::isPositive((string) $invoice->amount)) {
+            $invoice->update(['status' => 'refunded']);
+
+            return null;
+        }
+
         $transaction = $this->refund(
             $invoice->user_id,
             (string) $invoice->amount,
