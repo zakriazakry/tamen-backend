@@ -1,5 +1,13 @@
 <?php
 
+use App\Exceptions\WalletException;
+use App\Http\Middleware\AdminCompanyAccess;
+use App\Http\Middleware\AdminPermission;
+use App\Http\Middleware\AdminSystemPermission;
+use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureCustomer;
+use App\Http\Middleware\EnsureOfficer;
+use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -8,8 +16,6 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-
-use App\Support\ApiResponse;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,12 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'customer' => \App\Http\Middleware\EnsureCustomer::class,
-            'officer' => \App\Http\Middleware\EnsureOfficer::class,
-            'admin' => \App\Http\Middleware\EnsureAdmin::class,
-            'admin.permission' => \App\Http\Middleware\AdminPermission::class,
-            'admin.system' => \App\Http\Middleware\AdminSystemPermission::class,
-            'admin.company' => \App\Http\Middleware\AdminCompanyAccess::class,
+            'customer' => EnsureCustomer::class,
+            'officer' => EnsureOfficer::class,
+            'admin' => EnsureAdmin::class,
+            'admin.permission' => AdminPermission::class,
+            'admin.system' => AdminSystemPermission::class,
+            'admin.company' => AdminCompanyAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -68,7 +74,13 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        $exceptions->render(function (\Throwable $e, Request $request) {
+        $exceptions->render(function (WalletException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiResponse::error($e->getMessage(), $e->errorCode, null, $e->status);
+            }
+        });
+
+        $exceptions->render(function (Throwable $e, Request $request) {
             if ($request->is('api/*')) {
                 return ApiResponse::error(
                     app()->hasDebugModeEnabled() ? $e->getMessage() : 'حدث خطأ غير متوقع',

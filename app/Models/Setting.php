@@ -63,6 +63,12 @@ class Setting extends Model
             'label_ar' => 'مدة مراجعة المطالبة (أيام)',
             'default' => 7,
         ],
+        'wallet_max_batch_quantity' => [
+            'type' => 'int',
+            'group' => 'wallet',
+            'label_ar' => 'الحد الأقصى لعدد كروت التعبئة في الدفعة',
+            'default' => 1000,
+        ],
     ];
 
     public static function get(string $key, mixed $default = null): mixed

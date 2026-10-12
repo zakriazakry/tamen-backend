@@ -39,6 +39,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'system.vehicles.view',
             'system.billing.view',
             'system.billing.refund',
+            'system.wallets.view',
+            'system.wallets.manage',
+            'system.wallets.export',
         ],
 
         'system_support' => [
@@ -60,6 +63,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'system.billing.view',
             'system.customers.view',
             'system.vehicles.view',
+            'system.wallets.view',
+            'system.wallets.export',
         ],
 
         // ------------------------------------------------- الشركة

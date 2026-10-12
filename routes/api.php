@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Admin as Admin;
-use App\Http\Controllers\Api\V1\Customer as Customer;
-use App\Http\Controllers\Api\V1\Officer as Officer;
+use App\Http\Controllers\Api\V1\Admin;
+use App\Http\Controllers\Api\V1\Customer;
+use App\Http\Controllers\Api\V1\Officer;
 use App\Http\Controllers\Api\V1\VerifyController as PublicVerify;
 use Illuminate\Support\Facades\Route;
 
@@ -79,6 +79,12 @@ Route::prefix('v1')->group(function () {
             Route::patch('notifications/{notification}/read', [Customer\NotificationController::class, 'markRead']);
             Route::patch('notifications/read-all', [Customer\NotificationController::class, 'markAllRead']);
             Route::get('activity', [Customer\ActivityController::class, 'index']);
+
+            // Wallet
+            Route::get('wallet', [Customer\WalletController::class, 'show']);
+            Route::get('wallet/transactions', [Customer\WalletController::class, 'transactions']);
+            Route::post('wallet/recharge', [Customer\WalletController::class, 'recharge'])
+                ->middleware('throttle:10,1');
         });
     });
 
@@ -238,6 +244,24 @@ Route::prefix('v1')->group(function () {
                 ->middleware('admin.permission:system.billing.view,company.billing.view');
             Route::get('payment-webhooks', [Admin\BillingController::class, 'webhooks'])
                 ->middleware('admin.system:system.billing.view');
+
+            // Wallet & recharge cards — platform only
+            Route::get('wallet/statistics', [Admin\WalletController::class, 'statistics'])
+                ->middleware('admin.system:system.wallets.view');
+            Route::get('wallet/transactions', [Admin\WalletController::class, 'transactions'])
+                ->middleware('admin.system:system.wallets.view');
+            Route::get('wallet/cards/batches', [Admin\WalletController::class, 'batches'])
+                ->middleware('admin.system:system.wallets.view');
+            Route::post('wallet/cards/batches', [Admin\WalletController::class, 'storeBatch'])
+                ->middleware('admin.system:system.wallets.manage');
+            Route::get('wallet/cards/batches/{batch}', [Admin\WalletController::class, 'showBatch'])
+                ->middleware('admin.system:system.wallets.view');
+            Route::get('wallet/cards/batches/{batch}/export/txt', [Admin\WalletController::class, 'exportTxt'])
+                ->middleware('admin.system:system.wallets.export');
+            Route::get('wallet/cards/batches/{batch}/export/pdf', [Admin\WalletController::class, 'exportPdf'])
+                ->middleware('admin.system:system.wallets.export');
+            Route::post('wallet/cards/{card}/disable', [Admin\WalletController::class, 'disableCard'])
+                ->middleware('admin.system:system.wallets.manage');
 
             // Customers — platform only, company staff have no customer/vehicle pages
             Route::get('customers', [Admin\CustomerController::class, 'index'])

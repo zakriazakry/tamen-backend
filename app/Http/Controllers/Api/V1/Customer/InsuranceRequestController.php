@@ -10,11 +10,14 @@ use App\Models\InsurancePlan;
 use App\Models\InsuranceProduct;
 use App\Models\InsuranceQuote;
 use App\Models\InsuranceRequest;
+use App\Models\Invoice;
 use App\Models\ProductDocumentRequirement;
 use App\Models\Vehicle;
 use App\Services\SerialGenerator;
+use App\Services\WalletService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class InsuranceRequestController extends Controller
 {
@@ -198,7 +201,19 @@ class InsuranceRequestController extends Controller
             return ApiResponse::error('لا يمكن إلغاء هذا الطلب', 'INVALID_STATE', null, 422);
         }
 
-        $insuranceRequest->update(['status' => 'cancelled']);
+        DB::transaction(function () use ($insuranceRequest) {
+            $insuranceRequest->update(['status' => 'cancelled']);
+
+            // Refund a wallet-paid invoice exactly once (idempotent by reference).
+            $invoice = Invoice::query()
+                ->where('insurance_request_id', $insuranceRequest->id)
+                ->where('status', 'paid')
+                ->first();
+
+            if ($invoice) {
+                app(WalletService::class)->refundPaidInvoice($invoice, 'request_cancelled');
+            }
+        });
 
         return ApiResponse::success(new InsuranceRequestResource($insuranceRequest), 'تم إلغاء الطلب');
     }

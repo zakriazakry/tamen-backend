@@ -38,6 +38,9 @@ class Permission extends Model
         'system.vehicles.view' => ['عرض مركبات المنصة', self::SCOPE_SYSTEM],
         'system.billing.view' => ['عرض فواتير كل الشركات', self::SCOPE_SYSTEM],
         'system.billing.refund' => ['استرجاع مدفوعات المنصة', self::SCOPE_SYSTEM],
+        'system.wallets.view' => ['عرض المحافظ وكروت التعبئة', self::SCOPE_SYSTEM],
+        'system.wallets.manage' => ['إدارة المحافظ وكروت التعبئة', self::SCOPE_SYSTEM],
+        'system.wallets.export' => ['تصدير كروت التعبئة', self::SCOPE_SYSTEM],
 
         // -------------------------------------------------- الشركة
         'company.profile.view' => ['عرض بيانات الشركة', self::SCOPE_COMPANY],

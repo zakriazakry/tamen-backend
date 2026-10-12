@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SerialGenerator
@@ -39,6 +40,12 @@ class SerialGenerator
         return sprintf('%s-%d-%06d', $prefix, now()->year, self::nextId('claim_number', $prefix));
     }
 
+    /** Human-readable, collision-resistant identifier for a card batch. */
+    public static function rechargeBatchNumber(string $prefix = 'RCB'): string
+    {
+        return sprintf('%s-%s-%s', $prefix, now()->format('Ymd'), Str::upper(Str::random(6)));
+    }
+
     public static function uuid(): string
     {
         return (string) Str::uuid();
@@ -55,7 +62,7 @@ class SerialGenerator
 
         $prefixSql = '%'.(string) $prefix.'-'.now()->year.'-%';
 
-        return (int) \Illuminate\Support\Facades\DB::table($table)
+        return (int) DB::table($table)
             ->where($column, 'like', $prefixSql)
             ->count() + 1;
     }

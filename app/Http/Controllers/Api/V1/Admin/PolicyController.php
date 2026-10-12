@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\AdminPolicyResource;
 use App\Models\Policy;
 use App\Services\NotificationService;
 use App\Services\PolicyDocumentService;
+use App\Services\WalletService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -88,6 +89,8 @@ class PolicyController extends Controller
             $policy->vehicle->update(['active_policy_id' => null]);
         }
 
+        $this->refundWalletInvoice($policy);
+
         $this->notify->policyRevoked($policy->owner, $policy);
         $this->notify->audit('policy.revoked', $policy, $before, $policy->toArray(), $policy->insurance_company_id);
 
@@ -112,9 +115,24 @@ class PolicyController extends Controller
             $policy->vehicle->update(['active_policy_id' => null]);
         }
 
+        $this->refundWalletInvoice($policy);
+
         $this->notify->policyRevoked($policy->owner, $policy);
         $this->notify->audit('policy.cancelled', $policy, $before, $policy->toArray(), $policy->insurance_company_id);
 
         return ApiResponse::success(new AdminPolicyResource($policy->load(['company', 'product', 'plan', 'vehicle', 'owner'])), 'تم إلغاء الوثيقة');
+    }
+
+    /**
+     * Return a wallet-paid invoice to the customer once, when the policy is
+     * revoked or cancelled. Invoices settled outside the wallet are ignored.
+     */
+    private function refundWalletInvoice(Policy $policy): void
+    {
+        $invoice = $policy->invoice()->first();
+
+        if ($invoice) {
+            app(WalletService::class)->refundPaidInvoice($invoice, 'policy_'.$policy->status);
+        }
     }
 }
