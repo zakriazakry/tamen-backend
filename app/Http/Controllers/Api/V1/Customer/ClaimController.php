@@ -20,7 +20,7 @@ class ClaimController extends Controller
     public function index(Request $request)
     {
         $claims = Claim::query()
-            ->with(['company', 'policy'])
+            ->with(['company', 'policy.vehicle'])
             ->where('user_id', $request->user('customer')->id)
             ->orderByDesc('created_at')
             ->paginate((int) $request->get('per_page', 20));
@@ -83,7 +83,7 @@ class ClaimController extends Controller
         $this->notify->activity($customer, 'claim_submitted', 'تقديم مطالبة', "تم تقديم المطالبة {$claim->claim_number}.");
         $this->notify->audit('claim.submitted', $claim, null, ['status' => $claim->status], $claim->insurance_company_id);
 
-        $claim->load(['company', 'policy', 'documents']);
+        $claim->load(['company', 'policy.vehicle', 'documents']);
 
         return ApiResponse::created(new ClaimResource($claim), 'تم تقديم المطالبة بنجاح');
     }
@@ -94,7 +94,7 @@ class ClaimController extends Controller
             return ApiResponse::notFound('المطالبة غير موجودة');
         }
 
-        $claim->load(['company', 'policy', 'documents', 'reviewer']);
+        $claim->load(['company', 'policy.vehicle', 'documents', 'reviewer']);
 
         return ApiResponse::success(new ClaimResource($claim));
     }
@@ -147,6 +147,6 @@ class ClaimController extends Controller
 
         $this->notify->audit('claim.cancelled', $claim, $before, ['status' => 'closed'], $claim->insurance_company_id);
 
-        return ApiResponse::success(new ClaimResource($claim->load(['company', 'policy', 'documents'])), 'تم إلغاء المطالبة');
+        return ApiResponse::success(new ClaimResource($claim->load(['company', 'policy.vehicle', 'documents'])), 'تم إلغاء المطالبة');
     }
 }

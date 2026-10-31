@@ -47,6 +47,13 @@ class ClaimResource extends JsonResource
                 'expires_at' => $this->policy->expires_at?->toIso8601String(),
                 'price' => (float) $this->policy->price,
                 'currency' => $this->policy->currency,
+                'vehicle' => $this->policy->vehicle ? [
+                    'id' => $this->policy->vehicle->id,
+                    'make' => $this->policy->vehicle->make,
+                    'model' => $this->policy->vehicle->model,
+                    'year' => $this->policy->vehicle->year,
+                    'plate_number' => $this->policy->vehicle->plate_number,
+                ] : null,
             ]),
             'reviewer' => $this->whenLoaded('reviewer', fn () => [
                 'id' => $this->reviewer->id,
