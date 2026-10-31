@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\AdminClaimResource;
 use App\Models\Claim;
 use App\Services\NotificationService;
+use App\Services\WalletService;
 use App\Support\ApiResponse;
+use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ClaimController extends Controller
 {
@@ -165,17 +168,38 @@ class ClaimController extends Controller
             return ApiResponse::error('لا يمكن تعويض مطالبة غير معتمدة', 'INVALID_STATE', null, 422);
         }
 
+        $amount = Money::normalize((string) ($claim->approved_amount ?? 0));
+
+        if (! Money::isPositive($amount)) {
+            return ApiResponse::error('المبلغ المعتمد يجب أن يكون أكبر من صفر', 'INVALID_STATE', null, 422);
+        }
+
         $before = ['status' => $claim->status];
-        $claim->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
+
+        // The status change and the wallet credit commit together. The unique
+        // "claim-payout:{id}" reference makes the credit impossible to repeat.
+        DB::transaction(function () use ($claim, $amount) {
+            $claim->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            app(WalletService::class)->credit(
+                $claim->user_id,
+                $amount,
+                'claim-payout:'.$claim->id,
+                'تعويض المطالبة '.$claim->claim_number,
+                ['claim_id' => $claim->id, 'policy_id' => $claim->policy_id],
+            );
+        });
+
+        $formatted = number_format((float) $amount, 2).' د.ل';
 
         $this->notify->notify(
             $claim->user,
             'claim_paid',
-            'تم صرف تعويض المطالبة',
-            "تم صرف تعويض المطالبة {$claim->claim_number} بنجاح.",
+            'تم إيداع تعويض المطالبة في محفظتك',
+            "تم إيداع {$formatted} من تعويض المطالبة {$claim->claim_number} في محفظتك.",
             'claim',
             $claim->id,
         );
