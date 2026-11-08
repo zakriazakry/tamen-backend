@@ -82,6 +82,8 @@ Route::prefix('v1')->group(function () {
 
             // Wallet
             Route::get('wallet', [Customer\WalletController::class, 'show']);
+            Route::post('wallet/recipient', [Customer\WalletController::class, 'recipient'])->middleware('throttle:10,1');
+            Route::post('wallet/transfer', [Customer\WalletController::class, 'transfer'])->middleware('throttle:5,1');
             Route::get('wallet/transactions', [Customer\WalletController::class, 'transactions']);
             Route::post('wallet/recharge', [Customer\WalletController::class, 'recharge'])
                 ->middleware('throttle:10,1');

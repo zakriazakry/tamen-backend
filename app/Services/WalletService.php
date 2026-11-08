@@ -201,6 +201,48 @@ class WalletService
         return $transaction;
     }
 
+    /** Lock both accounts in a stable order; commit both ledger entries together. */
+    public function transfer(User $sender, int $recipientId, string $amount, string $key): WalletTransaction
+    {
+        $amount = Money::normalize($amount);
+        if (! Money::isPositive($amount) || Money::compare($amount, '999999999.999') > 0) {
+            throw WalletException::invalidAmount();
+        }
+        if ($sender->id === $recipientId) {
+            throw new WalletException('لا يمكنك التحويل إلى محفظتك نفسها.', 'SELF_TRANSFER');
+        }
+
+        return DB::transaction(function () use ($sender, $recipientId, $amount, $key) {
+            $users = User::query()->whereIn('id', [$sender->id, $recipientId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $from = $users->get($sender->id);
+            $to = $users->get($recipientId);
+            if (! $from || ! $to || $from->status !== 'active' || $to->status !== 'active') {
+                throw new WalletException('الحساب غير متاح للتحويل.', 'TRANSFER_UNAVAILABLE');
+            }
+            $reference = 'transfer:'.$from->id.':'.$key;
+            $existing = WalletTransaction::query()->where('reference', $reference.':out')->first();
+            if ($existing) {
+                if (Money::compare($existing->amount, $amount) !== 0 || ($existing->metadata['recipient_id'] ?? null) !== $recipientId) {
+                    throw new WalletException('مرجع العملية مستخدم لتحويل مختلف.', 'TRANSFER_CONFLICT', 409);
+                }
+
+                return $existing;
+            }
+            // Check capacity before writing either side. The shared engine checks funds.
+            if (Money::compare(Money::add((string) $to->wallet, $amount), '999999999999999.999') > 0) {
+                throw new WalletException('تعذر استقبال المبلغ في حساب المستلم.', 'TRANSFER_UNAVAILABLE');
+            }
+            $debit = $this->debit($from->id, $amount, $reference.':out', 'تحويل إلى '.$to->name, [
+                'kind' => 'transfer', 'recipient_id' => $to->id, 'counterparty_name' => $to->name,
+            ]);
+            $this->credit($to->id, $amount, $reference.':in', 'تحويل من '.$from->name, [
+                'kind' => 'transfer', 'sender_id' => $from->id, 'counterparty_name' => $from->name,
+            ]);
+
+            return $debit;
+        }, 3);
+    }
+
     public function transactions(int $userId, array $filters = []): LengthAwarePaginator
     {
         $query = WalletTransaction::query()
