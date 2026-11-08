@@ -31,6 +31,21 @@ class WalletController extends Controller
     public function statistics()
     {
         $sum = fn ($query) => Money::normalize((string) $query->sum('amount'));
+        $start = now()->subDays(29)->startOfDay();
+        $daily = WalletTransaction::query()->where('created_at', '>=', $start)
+            ->selectRaw('DATE(created_at) as day, type, SUM(amount) as amount, COUNT(*) as count')
+            ->groupByRaw('DATE(created_at), type')->get();
+        $cashflow = collect(range(0, 29))->map(function (int $day) use ($start, $daily) {
+            $key = $start->copy()->addDays($day)->toDateString();
+            $rows = $daily->where('day', $key);
+
+            return [
+                'date' => $key,
+                'credits' => Money::normalize((string) $rows->where('type', 'credit')->sum('amount')),
+                'debits' => Money::normalize((string) $rows->where('type', 'debit')->sum('amount')),
+                'count' => (int) $rows->sum('count'),
+            ];
+        });
 
         return ApiResponse::success([
             'currency' => config('wallet.currency', 'LYD'),
@@ -42,6 +57,9 @@ class WalletController extends Controller
             'redeemed_value' => $sum(RechargeCard::query()->where('status', RechargeCard::STATUS_USED)),
             'outstanding_nominal_value' => $sum(RechargeCard::query()->where('status', RechargeCard::STATUS_UNUSED)),
             'wallets_total_balance' => Money::normalize((string) User::query()->sum('wallet')),
+            'funded_wallets' => User::query()->where('wallet', '>', 0)->count(),
+            'cashflow_daily' => $cashflow,
+            'generated_at' => now()->toIso8601String(),
             'recent_topups' => WalletTransactionResource::collection(
                 WalletTransaction::query()
                     ->with('user')

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminUser;
 use App\Models\RechargeCard;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -13,6 +14,22 @@ use Tests\TestCase;
 class AdminWalletTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_cashflow_fills_missing_days_and_keeps_credits_and_debits_separate(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+        Sanctum::actingAs($this->superAdmin(), ['*'], 'admin');
+        $user = User::factory()->create(['phone' => fake()->unique()->numerify('091#######'), 'national_id' => fake()->unique()->numerify('11990#######')]);
+        foreach ([['credit', '125.250', now()], ['debit', '20.125', now()], ['credit', '999.000', now()->subDays(30)]] as [$type, $amount, $at]) {
+            DB::table('wallet_transactions')->insert(['user_id' => $user->id, 'type' => $type, 'amount' => $amount, 'balance_before' => 0, 'balance_after' => 0, 'reference' => uniqid('analytics:'), 'created_at' => $at, 'updated_at' => $at]);
+        }
+        $response = $this->getJson('/api/v1/admin/wallet/statistics')->assertOk();
+        $response->assertJsonCount(30, 'data.cashflow_daily')
+            ->assertJsonPath('data.cashflow_daily.0.credits', '0.000')
+            ->assertJsonPath('data.cashflow_daily.29.credits', '125.250')
+            ->assertJsonPath('data.cashflow_daily.29.debits', '20.125')
+            ->assertJsonPath('data.cashflow_daily.29.count', 2);
+    }
 
     private function superAdmin(): AdminUser
     {

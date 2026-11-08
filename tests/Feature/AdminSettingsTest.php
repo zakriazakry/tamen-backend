@@ -65,7 +65,7 @@ class AdminSettingsTest extends TestCase
 
         $this->assertTrue($keys->contains('monthly_target'));
         $this->assertTrue($keys->contains('auto_issue_policies'));
-        $this->assertSame(200000, (int) $response->json('data.settings.0.value'));
+        $this->assertSame(0, (int) $response->json('data.settings.0.value'));
     }
 
     public function test_settings_can_be_updated_and_are_typed(): void

@@ -2,8 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Services\NotificationService;
 use App\Models\Policy;
+use App\Services\NotificationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -17,10 +17,11 @@ class ExpiringPoliciesReminderJob implements ShouldQueue
 
         Policy::query()
             ->where('status', 'active')
-            ->whereBetween('expires_at', [now(), now()->addDays(30)])
+            ->where('expires_at', '>', now())
+            ->where('expires_at', '<=', now()->addDays(Policy::RENEWAL_WARNING_DAYS))
             ->with('owner')
             ->each(function (Policy $policy) use ($notify) {
-                $days = (int) now()->diffInDays($policy->expires_at, false);
+                $days = (int) ceil(now()->diffInDays($policy->expires_at, false));
                 $notify->notify(
                     $policy->owner,
                     'policy_expiring_soon',

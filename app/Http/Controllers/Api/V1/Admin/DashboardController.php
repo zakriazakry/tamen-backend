@@ -69,7 +69,7 @@ class DashboardController extends Controller
              SUM(CASE WHEN status NOT IN ('revoked','cancelled') AND expires_at BETWEEN ? AND ? THEN 1 ELSE 0 END) as expiring_soon,
              SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as this_month,
              SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) as last_month",
-            [$now, $now, $now->copy()->addDays(30), $monthStart, $lastMonthStart, $monthStart]
+            [$now, $now, $now->copy()->addDays(Policy::RENEWAL_WARNING_DAYS), $monthStart, $lastMonthStart, $monthStart]
         )->first();
 
         $requests = $this->requests($companyIds)->selectRaw(
@@ -92,14 +92,19 @@ class DashboardController extends Controller
             [$monthStart, $lastMonthStart, $monthStart]
         )->first();
 
-        $customers = User::query()->selectRaw(
+        $customers = User::query()->when($companyIds !== null, function ($q) use ($companyIds) {
+            $q->where(function ($q) use ($companyIds) {
+                $q->whereHas('insuranceRequests', fn ($q) => $q->whereIn('insurance_company_id', $companyIds))
+                    ->orWhereHas('policies', fn ($q) => $q->whereIn('insurance_company_id', $companyIds));
+            });
+        })->selectRaw(
             'COUNT(*) as total,
              SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as this_month,
              SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) as last_month',
             [$monthStart, $lastMonthStart, $monthStart]
         )->first();
 
-        $verifications = VerificationHistory::query()->selectRaw(
+        $verifications = $this->verifications($companyIds)->selectRaw(
             'SUM(CASE WHEN verified_at >= ? THEN 1 ELSE 0 END) as today,
              SUM(CASE WHEN verified_at >= ? THEN 1 ELSE 0 END) as this_month,
              SUM(CASE WHEN verified_at >= ? AND verified_at < ? THEN 1 ELSE 0 END) as last_month',
@@ -108,11 +113,11 @@ class DashboardController extends Controller
 
         $revenueThisMonth = (float) $invoices->this_month;
         $revenueLastMonth = (float) $invoices->last_month;
-        $monthlyTarget = (float) Setting::get('monthly_target', 200000);
+        $monthlyTarget = $companyIds === null ? (float) Setting::get('monthly_target', 0) : 0;
 
         return [
-            'companies_active' => InsuranceCompany::query()->where('status', 'active')->count(),
-            'companies_total' => InsuranceCompany::query()->count(),
+            'companies_active' => InsuranceCompany::query()->when($companyIds !== null, fn ($q) => $q->whereIn('id', $companyIds))->where('status', 'active')->count(),
+            'companies_total' => InsuranceCompany::query()->when($companyIds !== null, fn ($q) => $q->whereIn('id', $companyIds))->count(),
             'customers' => (int) $customers->total,
             'customers_new_this_month' => (int) $customers->this_month,
             'policies_active' => (int) $policies->active_count,
@@ -167,7 +172,7 @@ class DashboardController extends Controller
             ->where('created_at', '>=', $windowStart)
             ->pluck('created_at');
 
-        $verifications = VerificationHistory::query()
+        $verifications = $this->verifications($companyIds)
             ->where('verified_at', '>=', now()->subDays(13)->startOfDay())
             ->pluck('verified_at');
 
@@ -200,6 +205,13 @@ class DashboardController extends Controller
     // Helpers
     // -----------------------------------------------------------------
 
+    private function verifications(?array $companyIds): Builder
+    {
+        return VerificationHistory::query()->when($companyIds !== null, fn ($q) => $q->whereHas(
+            'policy', fn ($q) => $q->whereIn('insurance_company_id', $companyIds)
+        ));
+    }
+
     private function policies(?array $companyIds): Builder
     {
         return Policy::query()->when($companyIds !== null, fn ($q) => $q->whereIn('insurance_company_id', $companyIds));
@@ -231,13 +243,12 @@ class DashboardController extends Controller
     private function growth(float|int $current, float|int $previous): ?float
     {
         if ($previous <= 0) {
-            return $current > 0 ? 100.0 : null;
+            return null;
         }
 
         $percent = (($current - $previous) / $previous) * 100;
 
-        // Keep the badge readable for extreme demo/seasonal swings.
-        return round(max(-100, min(999, $percent)), 1);
+        return round($percent, 1);
     }
 
     /**
@@ -257,14 +268,14 @@ class DashboardController extends Controller
             ->take(5)
             ->values();
 
-        $max = max(1, (int) $companies->max('active_policies_count'));
+        $total = max(1, $this->policies($companyIds)->whereNotIn('status', ['revoked', 'cancelled'])->where('expires_at', '>', now())->count());
 
         return $companies->map(fn (InsuranceCompany $company) => [
             'id' => $company->id,
             'name' => $company->name_ar,
             'logo_url' => $company->logo_url,
             'count' => (int) $company->active_policies_count,
-            'percent' => (int) round(($company->active_policies_count / $max) * 100),
+            'percent' => (int) round(($company->active_policies_count / $total) * 100),
         ])->all();
     }
 
@@ -317,7 +328,7 @@ class DashboardController extends Controller
             ? 'all'
             : md5(implode(',', $companyIds));
 
-        return "dashboard:{$type}:{$scope}";
+        return "dashboard:v2:{$type}:{$scope}";
     }
 
     private function companyScope(Request $request): ?array

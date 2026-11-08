@@ -82,7 +82,16 @@ class InsuranceRequestController extends Controller
                 ->where('id', $request->quote_id)
                 ->where('user_id', $request->user('customer')->id)
                 ->where('status', 'active')
+                ->where('vehicle_id', $vehicle->id)
+                ->where('insurance_plan_id', $plan->id)
+                ->where('insurance_product_id', $plan->insurance_product_id)
+                ->where('insurance_company_id', $plan->product->insurance_company_id)
+                ->where('expires_at', '>', now())
                 ->first();
+
+            if (! $quote) {
+                return ApiResponse::validation(['quote_id' => ['عرض السعر غير صالح أو منتهي أو لا يطابق المركبة والخطة المختارة']]);
+            }
         }
 
         $insuranceRequest = InsuranceRequest::create([
@@ -135,6 +144,17 @@ class InsuranceRequestController extends Controller
         if (! $requirement) {
             return ApiResponse::validation(['requirement_id' => ['متطلب غير صالح لهذا المنتج']]);
         }
+
+        if (! $requirement->is_active) {
+            return ApiResponse::validation(['requirement_id' => ['متطلب المستند غير متاح']]);
+        }
+
+        // Enforce each product's declared limits before writing any file.
+        $rules = ['required', 'file', 'max:'.min(10240, max(1, (int) $requirement->max_size_mb) * 1024)];
+        if (! empty($requirement->file_types)) {
+            $rules[] = 'mimetypes:'.implode(',', $requirement->file_types);
+        }
+        $request->validate(['file' => $rules]);
 
         $file = $request->file('file');
 

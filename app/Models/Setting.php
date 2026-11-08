@@ -25,7 +25,7 @@ class Setting extends Model
             'type' => 'float',
             'group' => 'dashboard',
             'label_ar' => 'الهدف الشهري للإيرادات',
-            'default' => 200000,
+            'default' => 0,
         ],
         'default_currency' => [
             'type' => 'string',

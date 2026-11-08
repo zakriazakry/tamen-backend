@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Policy extends Model
 {
+    public const RENEWAL_WARNING_DAYS = 15;
+
     protected $fillable = [
         'policy_number',
         'serial_number',
@@ -101,17 +104,17 @@ class Policy extends Model
      */
     public function computedStatus(?string $asOf = null): string
     {
-        $now = $asOf ? \Illuminate\Support\Carbon::parse($asOf) : now();
+        $now = $asOf ? Carbon::parse($asOf) : now();
 
         if (in_array($this->status, ['revoked', 'cancelled'], true)) {
             return $this->status;
         }
 
-        if ($this->expires_at && $this->expires_at->lt($now)) {
+        if ($this->expires_at && $this->expires_at->lte($now)) {
             return 'expired';
         }
 
-        if ($this->expires_at && $now->diffInDays($this->expires_at) <= 30) {
+        if ($this->expires_at && $this->expires_at->lte($now->copy()->addDays(self::RENEWAL_WARNING_DAYS))) {
             return 'expiring_soon';
         }
 
